@@ -1,0 +1,275 @@
+import { useCallback, useLayoutEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { Icon } from './ui/Icon';
+
+/**
+ * An interactive first-run tour. Instead of seeding sample data, it switches the
+ * real app to each section (so the background page matches the step), rings the
+ * relevant control and invites the user to add their own entry — the forms
+ * underneath stay live, so whatever they type is really saved. At the end they
+ * choose to keep those entries or start fresh.
+ */
+interface TourStep {
+  /** Nav tab to switch the background to for this step. */
+  tab?: string;
+  /** `data-tour` key of the element to ring; omit for a centered card. */
+  target?: string;
+  title: string;
+  body: string;
+}
+
+const STEPS: TourStep[] = [
+  {
+    tab: 'overview',
+    title: 'Welcome to Pocmon 👋',
+    body: "A quick tour of each section — add your own data as we go, or tap \u201cUse sample data\u201d to explore a ready-made ledger.",
+  },
+  {
+    tab: 'overview',
+    target: 'overview',
+    title: 'Overview',
+    body: 'Your money at a glance. Set a savings goal on this page to see it come alive.',
+  },
+  {
+    tab: 'transactions',
+    target: 'add',
+    title: 'Transactions',
+    body: 'Log money in or out here. Go on — add your first entry!',
+  },
+  {
+    tab: 'calendar',
+    target: 'calendar',
+    title: 'Calendar',
+    body: 'See spending by day. Tap a day and set a spending promise to your future self.',
+  },
+  {
+    tab: 'goals',
+    target: 'goals',
+    title: 'Budgets',
+    body: 'Set a monthly budget here so you always know where you stand.',
+  },
+  {
+    tab: 'target',
+    target: 'target',
+    title: 'Savings Vault',
+    body: 'Add a savings target to build toward, bit by bit.',
+  },
+  {
+    tab: 'coach',
+    target: 'coach',
+    title: 'Money Coach',
+    body: 'Personalised tips based on how you actually spend.',
+  },
+  {
+    tab: 'profile',
+    target: 'profile',
+    title: 'Your profile',
+    body: 'Your account details and settings live here.',
+  },
+  {
+    tab: 'overview',
+    title: "That's the tour! 🎉",
+    body: 'Keep the entries you just added, or start fresh with an empty account — your call.',
+  },
+];
+
+type Side = 'top' | 'bottom' | 'right';
+interface Spot {
+  rect: { top: number; left: number; width: number; height: number };
+  side: Side;
+}
+
+const GAP = 14;
+const CARD_W = 300;
+const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
+
+function findTarget(key: string): HTMLElement | null {
+  const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${key}"]`));
+  // Both the desktop sidebar and the mobile dock carry the same keys; pick the
+  // one actually rendered (the other is display:none at this breakpoint).
+  return els.find((el) => el.offsetParent !== null) ?? els[0] ?? null;
+}
+
+interface DemoTourProps {
+  onKeep: () => void;
+  onReset: () => void;
+  onNavigate: (tab: string) => void;
+  onLoadSample: () => void;
+}
+
+export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTourProps): JSX.Element {
+  const [i, setI] = useState(0);
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const step = STEPS[i];
+  const last = i === STEPS.length - 1;
+
+  // Stable so it can double as the ringed element's own click handler (clicking
+  // "Transactions" both navigates and moves the tour forward).
+  const advance = useCallback(() => setI((n) => Math.min(n + 1, STEPS.length - 1)), []);
+
+  // Switch the background page to this step's section.
+  useLayoutEffect(() => {
+    if (step.tab) onNavigate(step.tab);
+  }, [step.tab, onNavigate]);
+
+  // Measure and track the ringed element (after the page has switched).
+  useLayoutEffect(() => {
+    const key = step.target ?? null;
+
+    const measure = (): void => {
+      if (!key) {
+        setSpot(null);
+        return;
+      }
+      const el = findTarget(key);
+      if (!el) {
+        setSpot(null);
+        return;
+      }
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const r = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const cx = r.left + r.width / 2;
+      const side: Side = cx < vw * 0.35 ? 'right' : r.top > vh * 0.6 ? 'top' : 'bottom';
+      setSpot({ rect: { top: r.top, left: r.left, width: r.width, height: r.height }, side });
+    };
+
+    measure();
+    const el = key ? findTarget(key) : null;
+    el?.addEventListener('click', advance);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      el?.removeEventListener('click', advance);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [step.target, advance]);
+
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+  let cardStyle: CSSProperties;
+  if (!spot) {
+    cardStyle = { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
+  } else if (spot.side === 'right') {
+    cardStyle = { left: spot.rect.left + spot.rect.width + GAP, top: clamp(spot.rect.top, 12, vh - 240) };
+  } else {
+    const left = clamp(spot.rect.left + spot.rect.width / 2 - CARD_W / 2, 12, vw - CARD_W - 12);
+    cardStyle =
+      spot.side === 'bottom'
+        ? { top: spot.rect.top + spot.rect.height + GAP, left }
+        : { bottom: vh - spot.rect.top + GAP, left };
+  }
+
+  const arrow =
+    spot &&
+    ({
+      right: { icon: 'arrow_back', cls: 'left-[-14px] top-6' },
+      bottom: { icon: 'arrow_upward', cls: 'top-[-14px] left-6' },
+      top: { icon: 'arrow_downward', cls: 'bottom-[-14px] left-6' },
+    } as const)[spot.side];
+
+  // Outer layer is click-through so the live forms underneath stay usable; only
+  // the card (and the centered-step scrim) capture clicks.
+  return (
+    <div className="fixed inset-0 z-[70] pointer-events-none" role="dialog" aria-modal="true" aria-label="App tour">
+      {spot ? (
+        <div
+          className="fixed rounded-xl transition-all duration-200"
+          style={{
+            top: spot.rect.top - 6,
+            left: spot.rect.left - 6,
+            width: spot.rect.width + 12,
+            height: spot.rect.height + 12,
+            outline: '3px solid #B7D894',
+            boxShadow: '0 0 0 3px rgba(32,39,52,1), 0 0 24px 6px rgba(183,216,148,0.9)',
+          }}
+        />
+      ) : (
+        <div className="fixed inset-0 bg-ink-primary/45" />
+      )}
+
+      <div
+        className="fixed w-[300px] max-w-[calc(100vw-2rem)] comic-card bg-surface-paper p-gutter-lg flex flex-col gap-gutter-md pointer-events-auto"
+        style={cardStyle}
+      >
+        {arrow && (
+          <span className={`absolute ${arrow.cls} comic-badge w-7 h-7 rounded-full bg-mint-sage text-ink-primary`}>
+            <Icon name={arrow.icon} className="text-body-md" />
+          </span>
+        )}
+
+        <div className="flex items-start justify-between gap-gutter-sm">
+          <h2 className="font-display text-headline-sm text-ink-primary">{step.title}</h2>
+          <button
+            type="button"
+            onClick={onKeep}
+            aria-label="Skip tour"
+            className="press text-ink-secondary hover:text-ink-primary shrink-0"
+          >
+            <Icon name="close" className="text-title-md" />
+          </button>
+        </div>
+
+        <p className="font-body text-body-md text-ink-secondary text-pretty">{step.body}</p>
+
+        {last ? (
+          <div className="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+            <button
+              type="button"
+              onClick={onReset}
+              className="press font-label text-label-lg px-gutter-md py-gutter-xs text-ink-secondary hover:text-ink-primary"
+            >
+              Start fresh
+            </button>
+            <button
+              type="button"
+              onClick={onKeep}
+              className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
+            >
+              Keep my data
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between pt-gutter-xs">
+            <span className="font-label text-label-sm text-ink-secondary">
+              {i + 1} / {STEPS.length}
+            </span>
+            <div className="flex items-center gap-gutter-sm">
+              {i === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLoadSample();
+                    advance();
+                  }}
+                  className="press font-label text-label-lg px-gutter-md py-gutter-xs text-ink-secondary hover:text-ink-primary"
+                >
+                  Use sample data
+                </button>
+              )}
+              {i > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setI((n) => Math.max(0, n - 1))}
+                  className="press font-label text-label-lg px-gutter-md py-gutter-xs text-ink-secondary hover:text-ink-primary"
+                >
+                  Back
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={advance}
+                className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
+              >
+                Next
+                <Icon name="arrow_forward" className="text-title-md" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

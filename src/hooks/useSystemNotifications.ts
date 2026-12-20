@@ -1,0 +1,142 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { SmartAlert } from '../types';
+
+export type NotifyPermission = 'default' | 'granted' | 'denied' | 'unsupported';
+
+export interface UseSystemNotifications {
+  /** Whether this browser exposes the Notification API at all. */
+  supported: boolean;
+  /** Current permission, or 'unsupported'. */
+  permission: NotifyPermission;
+  /** Ask the user to allow notifications (must be called from a click). */
+  request: () => Promise<void>;
+}
+
+const BROWSER_SUPPORTS = typeof window !== 'undefined' && 'Notification' in window;
+const BASE_URL = (import.meta.env.BASE_URL ?? '/') as string;
+const ICON_URL = `${BASE_URL}favicon.png`;
+
+function currentPermission(): NotifyPermission {
+  if (!BROWSER_SUPPORTS) return 'unsupported';
+  return Notification.permission as NotifyPermission;
+}
+
+// Register the notifications service worker once. showNotification() via the
+// registration is what actually surfaces notifications on Android Chrome and
+// most reliably elsewhere; the bare Notification constructor is the fallback.
+let swRegistration: Promise<ServiceWorkerRegistration | null> | null = null;
+function getRegistration(): Promise<ServiceWorkerRegistration | null> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return Promise.resolve(null);
+  }
+  if (!swRegistration) {
+    swRegistration = navigator.serviceWorker
+      .register(`${BASE_URL}sw.js`)
+      .then(() => navigator.serviceWorker.ready)
+      .catch(() => null);
+  }
+  return swRegistration;
+}
+
+/** Core: push one notification to the OS — service worker first, else constructor. */
+async function pushSystemNotification(title: string, body: string, tag: string): Promise<void> {
+  if (!BROWSER_SUPPORTS || Notification.permission !== 'granted') return;
+  const options: NotificationOptions = {
+    body,
+    tag,
+    icon: ICON_URL,
+    // Keep it in the notification centre until dismissed so it isn't missed.
+    requireInteraction: true,
+  };
+  try {
+    const reg = await getRegistration();
+    if (reg && typeof reg.showNotification === 'function') {
+      await reg.showNotification(title, options);
+      return;
+    }
+  } catch {
+    /* fall through to the constructor */
+  }
+  try {
+    // eslint-disable-next-line no-new
+    new Notification(title, options);
+  } catch {
+    /* Platform refused both paths — nothing more we can do. */
+  }
+}
+
+/**
+ * Fire a system notification for a discrete app event (a transaction, a new
+ * target, a broken promise, a streak). Safe to call from anywhere: it is a
+ * no-op until the user has granted permission. Every message is prefixed with
+ * the app name so it's clear where it came from.
+ */
+export function notify(title: string, message: string, tag?: string): void {
+  void pushSystemNotification(`Pocmon · ${title}`, message, tag ?? `walt-${Date.now()}`);
+}
+
+/** Warm up the service worker so the first notification isn't delayed. */
+export function warmUpNotifications(): void {
+  if (BROWSER_SUPPORTS) void getRegistration();
+}
+
+/**
+ * Permission state for system / mobile notifications, plus a request() to ask
+ * for it from a click. Any alerts passed in are auto-fired to the notification
+ * centre when they newly appear (deduped), so state-derived events like a
+ * broken promise or a new streak reach the device on their own.
+ */
+export function useSystemNotifications(alerts: SmartAlert[] = []): UseSystemNotifications {
+  const [permission, setPermission] = useState<NotifyPermission>(currentPermission);
+  const shownRef = useRef<Set<string>>(new Set());
+  const seededRef = useRef(false);
+
+  const fire = useCallback((list: SmartAlert[], force: boolean): void => {
+    if (!BROWSER_SUPPORTS || Notification.permission !== 'granted') return;
+    for (const alert of list) {
+      const key = `${alert.id}:${alert.title}:${alert.message}`;
+      if (!force && shownRef.current.has(key)) continue;
+      shownRef.current.add(key);
+      void pushSystemNotification(`Pocmon · ${alert.title}`, alert.message, alert.id);
+    }
+  }, []);
+
+  // Warm up the service worker registration as soon as we can.
+  useEffect(() => {
+    warmUpNotifications();
+  }, []);
+
+  // When granted, auto-fire genuinely new alerts. On the first granted render,
+  // seed the current alerts as "already shown" so a page load isn't a burst.
+  useEffect(() => {
+    if (permission !== 'granted') return;
+    if (!seededRef.current) {
+      seededRef.current = true;
+      for (const alert of alerts) {
+        shownRef.current.add(`${alert.id}:${alert.title}:${alert.message}`);
+      }
+      return;
+    }
+    fire(alerts, false);
+  }, [alerts, permission, fire]);
+
+  const request = useCallback(async (): Promise<void> => {
+    if (!BROWSER_SUPPORTS) return;
+    try {
+      const result = await Notification.requestPermission();
+      setPermission(result as NotifyPermission);
+      if (result === 'granted') {
+        // Confirm it works, and seed so existing alerts don't all re-fire.
+        seededRef.current = true;
+        notify('Notifications on', "You'll get alerts for your money here.", 'walt-welcome');
+        for (const alert of alerts) {
+          shownRef.current.add(`${alert.id}:${alert.title}:${alert.message}`);
+        }
+      }
+    } catch {
+      setPermission(currentPermission());
+    }
+  }, [alerts]);
+
+  return { supported: BROWSER_SUPPORTS, permission, request };
+}

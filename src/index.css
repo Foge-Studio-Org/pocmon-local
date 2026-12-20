@@ -1,0 +1,232 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+
+  /* walt palette tokens */
+  --ink-primary: #202734;
+  --ink-secondary: #36415a;
+  --mint-sage: #b7d894;
+  --mint-cream: #e0f8c7;
+  --surface-paper: #ffffff;
+
+  /* Comic geometry constants */
+  --border-ink: 2px solid var(--ink-primary);
+  --shadow-card: 4px 4px 0px var(--ink-primary);
+  --shadow-interactive: 3px 3px 0px var(--ink-primary);
+  --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --font-display: 'Biski', 'Space Grotesk', sans-serif;
+  --font-mono: 'Ahamono', 'Space Mono', 'JetBrains Mono', monospace;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--mint-cream);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+}
+
+/* Material Symbols — rendered as crisp ink line icons. */
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  /* walt's custom icon treatment: filled glyphs with a bold, comic weight so
+     every icon reads as a solid, intentional mark rather than a thin outline. */
+  font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  /* Numbers, balances and dates always render in the mono (Ahamono) face. */
+  font-family: var(--font-mono);
+}
+
+/* ── Comic component primitives ─────────────────────────────────────────── */
+@layer components {
+  /* Solid ink panel with hard offset shadow. */
+  .comic-card {
+    background-color: var(--surface-paper);
+    border: var(--border-ink);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Interactive press physics for buttons, pills and tappable cards. */
+  .press {
+    transition:
+      transform 140ms var(--ease-snap),
+      box-shadow 140ms var(--ease-snap),
+      background-color 140ms var(--ease-snap);
+  }
+  .press:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0px var(--ink-primary);
+  }
+  .press:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px var(--ink-primary);
+    transition-duration: 80ms;
+  }
+
+  /* Base comic button — pill, ink border, interactive offset shadow. */
+  .comic-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: var(--border-ink);
+    border-radius: 999px;
+    box-shadow: var(--shadow-interactive);
+    background-color: var(--surface-paper);
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .comic-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: var(--shadow-interactive);
+    transform: none;
+  }
+  /* Primary CTA — mint-sage fill. */
+  .comic-cta {
+    background-color: var(--mint-sage);
+    color: var(--ink-primary);
+  }
+  /* Inverted CTA — ink fill, cream text. */
+  .comic-cta-ink {
+    background-color: var(--ink-primary);
+    color: var(--surface-paper);
+  }
+
+  /* Rounded-square duotone category / icon badge. */
+  .comic-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: var(--border-ink);
+    border-radius: 10px;
+  }
+
+  /* Over-budget warning striped hatch (ink fill + cream text). */
+  .comic-hatch {
+    background-color: var(--ink-primary);
+    color: var(--mint-cream);
+    background-image: repeating-linear-gradient(
+      45deg,
+      rgba(224, 248, 199, 0.16) 0,
+      rgba(224, 248, 199, 0.16) 2px,
+      transparent 2px,
+      transparent 8px
+    );
+  }
+}
+
+/* ── Native form controls get the comic treatment automatically ─────────── */
+@layer base {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    background-color: var(--surface-paper);
+    color: var(--ink-primary);
+    border: var(--border-ink);
+    border-radius: 12px;
+    box-shadow: var(--shadow-interactive);
+    transition:
+      background-color 140ms var(--ease-snap),
+      box-shadow 140ms var(--ease-snap);
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    background-color: var(--mint-cream);
+    box-shadow: var(--shadow-card);
+  }
+  /* Inputs nested inside a comic field wrapper shouldn't double up the border.
+     The :not() chain matches the base input rule's specificity (0,3,1) and adds
+     one more class, so this reset reliably wins and the inner box disappears. */
+  .comic-input-wrap input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    background-color: transparent;
+  }
+  .comic-input-wrap input:not([type='checkbox']):not([type='radio']):not([type='range']):focus {
+    background-color: transparent;
+    box-shadow: none;
+  }
+  ::placeholder {
+    color: var(--ink-secondary);
+    opacity: 0.7;
+  }
+}
+
+/* Custom double-chevron picker for native selects. */
+select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-primary) 50%),
+    linear-gradient(135deg, var(--ink-primary) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) calc(50% - 3px),
+    calc(100% - 13px) calc(50% - 3px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 34px !important;
+}
+
+/* Thin ink scrollbars inside scroll regions. */
+.mw-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-primary) transparent;
+}
+.mw-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.mw-scroll::-webkit-scrollbar-thumb {
+  background: var(--ink-primary);
+  border-radius: 9999px;
+}
+
+/* Hide horizontal scrollbar on category pill strips. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+  .press:hover,
+  .press:active {
+    transform: none;
+  }
+}

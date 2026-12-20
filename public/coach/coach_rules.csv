@@ -1,0 +1,35 @@
+id,metric,op,value,title,message
+negative_balance,balance,lt,0,You're in the red,You've spent more than you've received. Add income or trim spending to get back above zero.
+low_balance,balance,lt,500,Low balance,Your balance is under {cur}500 — go easy on non-essentials until more money comes in.
+healthy_balance,balance,ge,5000,Comfortable cushion,"Nice — you're holding over {cur}5,000. Consider moving some into a savings target so it doesn't get nibbled away."
+low_saving,savings_rate,lt,10,Saving is thin,Less than 10% of what you receive is sticking around. Aim to keep {cur}1 of every {cur}5.
+good_saver,savings_rate,gt,40,Strong saver,You're keeping over 40% of your income. Keep that habit going!
+high_food,food_share,gt,40,Food is eating the budget,"Over 40% of your spending is on Food. Packing a snack a few days a week adds up fast."
+high_entertainment,entertainment_share,gt,25,Fun is pricey,Entertainment is more than a quarter of your spending. Try setting a weekly fun budget.
+high_travel,travel_share,gt,30,Travel costs add up,"Travel is over 30% of spending. A monthly pass or sharing rides could cut this."
+idle_income,days_since_income,gt,14,No income lately,No money has come in for two weeks. Log pocket money or a part-time gig to keep things moving.
+very_idle_income,days_since_income,gt,30,A month with no income,It's been over a month since money came in. Time to chase that allowance or find a small gig.
+high_stationery,stationery_share,gt,25,Lots on stationery,"Over a quarter of spending is on stationery. Buy in bulk or share textbooks to save."
+overspending,savings_rate,lt,0,Spending more than you earn,Your outgoings are bigger than your income this period. Pause the extras and rebuild a buffer.
+balanced_spender,savings_rate,ge,10,Steady saver,"You're keeping at least 10% of your income — a solid habit. Nudge it higher when you can."
+big_spender,total_out,gt,10000,High total spending,"You've spent over {cur}10,000. Scan your categories for one you could trim next month."
+first_steps,transaction_count,lt,5,Just getting started,Keep logging every amount in and out for a week — patterns show up fast once you do.
+active_logger,transaction_count,ge,25,Diligent tracker,"25+ entries logged — great discipline. Your category chart is now genuinely useful."
+no_spending,total_out,eq,0,No spending yet,A clean slate. Log expenses as they happen so the coach can spot where money leaks.
+travel_heavy,travel_share,gt,20,Travel adds up,Travel is over a fifth of spending. A monthly pass or carpooling could free up cash.
+entertainment_watch,entertainment_share,gt,15,Keep fun in check,Entertainment is creeping up. Set yourself a weekly limit so it stays a treat.
+healthy_income,total_in,gt,15000,Strong income,"You've brought in over {cur}15,000. Lock some of it into a savings target before it drifts away."
+tiny_balance,balance,lt,100,Almost empty,Your balance is nearly zero. Hold off on spending until the next top-up lands.
+great_cushion,balance,ge,10000,Big cushion,"Over {cur}10,000 saved — consider splitting it: part for goals, part as a rainy-day buffer."
+exceptional_saver,savings_rate,ge,60,Saving superstar,You're keeping over 60% of your income — outstanding. Make sure some of it is working toward a goal.
+near_broke,balance,lt,50,Running on empty,Your balance is almost nothing. Hold off on any non-essential spend until your next top-up.
+solid_balance,balance,ge,2000,Healthy balance,"You're holding over {cur}2,000 — a good moment to lock some into a savings target."
+steady_income,total_in,gt,8000,Money coming in,"Over {cur}8,000 has come in. Decide how much to keep before it gets spent."
+watch_spending,total_out,gt,5000,Spending is climbing,"You've spent over {cur}5,000. Check which category grew the most and set a cap."
+consistent_logger,transaction_count,ge,15,Good tracking habit,15+ entries logged. Your charts and coach tips are getting sharper.
+entertainment_high,entertainment_share,gt,35,Fun is a big slice,Over a third of spending is on Entertainment. A weekly fun cap keeps it in check.
+travel_watch,travel_share,gt,40,Travel is the biggest cost,Travel is over 40% of spending. A pass or shared rides would free up real money.
+stationery_creep,stationery_share,gt,15,Stationery adds up,Stationery is creeping past 15% of spending. Share or reuse where you can.
+income_gap_week,days_since_income,gt,7,A week without income,No money has come in for a week. Log any allowance or earnings to stay on track.
+food_dominant,food_share,gt,50,Food dominates spending,Over half your spending goes on Food. Cooking or packing a few meals could save a lot.
+weekly_review,transaction_count,ge,40,Seasoned tracker,"40+ entries — you've built a real habit. Review your top category each month and trim one thing."

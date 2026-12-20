@@ -1,0 +1,246 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import type { UserAccount } from '../../types';
+import { COUNTRY_NAMES, currencyForCountry } from '../../utils/currency';
+import type { UseAuth } from '../../hooks/useAuth';
+import { SectionCard } from '../ui/SectionCard';
+import { Icon } from '../ui/Icon';
+import { ageFromISO, currencySymbol, formatLongDate, todayISO } from '../../utils/format';
+
+interface ProfileViewProps {
+  user: UserAccount;
+  auth: UseAuth;
+}
+
+function accountKind(user: UserAccount): string {
+  if (user.isDemo) return 'Demo account';
+  if (user.email) return 'Email account';
+  return 'Local profile';
+}
+
+export function ProfileView({ user, auth }: ProfileViewProps): JSX.Element {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(user.name);
+  const [country, setCountry] = useState(user.country ?? '');
+  const [dob, setDob] = useState(user.dob ?? '');
+  const [phone, setPhone] = useState(user.phone ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  // Once a date of birth is recorded it can't be changed.
+  const dobLocked = Boolean(user.dob);
+
+  const startEditing = (): void => {
+    setName(user.name);
+    setCountry(user.country ?? '');
+    setDob(user.dob ?? '');
+    setPhone(user.phone ?? '');
+    setError(null);
+    setSaved(false);
+    setEditing(true);
+  };
+
+  const handleSubmit = (event: FormEvent): void => {
+    event.preventDefault();
+    void auth
+      .updateProfile({
+        name,
+        country,
+        phone,
+        // Never allow changing an existing DOB.
+        dob: dobLocked ? user.dob : dob,
+      })
+      .then((result) => {
+        if (result.ok) {
+          setSaved(true);
+          setError(null);
+          setEditing(false);
+        } else {
+          setError(result.error ?? 'Could not save your profile.');
+        }
+      });
+  };
+
+  const currency = country ? currencyForCountry(country) : null;
+  const age = user.dob ? ageFromISO(user.dob) : null;
+
+  return (
+    <div className="flex flex-col gap-gutter-xl">
+      <SectionCard title="Your profile" icon="account_circle">
+        <div className="flex items-center gap-gutter-lg">
+          <span className="comic-badge w-16 h-16 rounded-full bg-mint-sage text-ink-primary shrink-0 font-display text-headline-md">
+            {user.name.charAt(0).toUpperCase()}
+          </span>
+          <div className="flex flex-col min-w-0">
+            <span className="font-display text-headline-sm text-ink-primary truncate">{user.name}</span>
+            <span className="font-mono text-body-sm text-ink-secondary truncate">
+              {user.email || 'No email on this profile'}
+            </span>
+            <span className="mt-gutter-xs inline-flex items-center gap-gutter-xs self-start comic-badge rounded-full bg-mint-cream text-ink-primary px-gutter-md py-gutter-xs font-label text-label-sm">
+              <Icon name="badge" className="text-body-md" />
+              {accountKind(user)}
+            </span>
+          </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Edit details" icon="manage_accounts">
+        {editing ? (
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-ink-secondary">Name</span>
+              <input
+                type="text"
+                value={name}
+                autoComplete="name"
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your name"
+                className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
+              />
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-ink-secondary">
+                  Country
+                  {currency && (
+                    <span className="text-ink-primary">
+                      {' '}· {currency} ({currencySymbol(currency)})
+                    </span>
+                  )}
+                </span>
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
+                >
+                  <option value="">Not set</option>
+                  {COUNTRY_NAMES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-ink-secondary">Date of birth</span>
+                <input
+                  type="date"
+                  value={dob}
+                  max={todayISO()}
+                  disabled={dobLocked}
+                  autoComplete="bday"
+                  onChange={(e) => setDob(e.target.value)}
+                  className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                />
+                {dobLocked && (
+                  <span className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
+                    <Icon name="lock" className="text-body-md" />
+                    Date of birth can't be changed once set.
+                  </span>
+                )}
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-ink-secondary">Phone number</span>
+              <input
+                type="tel"
+                value={phone}
+                inputMode="tel"
+                autoComplete="tel"
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="e.g. +91 98765 43210"
+                className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
+              />
+            </label>
+
+            {error && (
+              <p
+                role="alert"
+                className="font-body text-body-sm text-mint-cream bg-ink-primary border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm"
+              >
+                {error}
+              </p>
+            )}
+
+            <div className="flex items-center gap-gutter-sm">
+              <button
+                type="submit"
+                className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+              >
+                <Icon name="save" className="text-title-md" />
+                Save changes
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(false);
+                  setError(null);
+                }}
+                className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-md text-label-md min-h-[44px]"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="flex flex-col gap-gutter-md">
+            <dl className="flex flex-col gap-gutter-sm">
+              <DetailRow label="Name" value={user.name} />
+              <DetailRow
+                label="Country"
+                value={
+                  user.country
+                    ? `${user.country} · ${currencyForCountry(user.country)} (${currencySymbol(currencyForCountry(user.country))})`
+                    : 'Not set'
+                }
+              />
+              <DetailRow label="Phone" value={user.phone || 'Not set'} />
+              <DetailRow
+                label="Date of birth"
+                value={user.dob ? formatLongDate(user.dob) : 'Not set'}
+              />
+              <DetailRow label="Age" value={age !== null ? `${age} years` : 'Not set'} />
+            </dl>
+
+            {saved && (
+              <p className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
+                <Icon name="check_circle" className="text-title-md" />
+                Profile saved.
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={startEditing}
+              className="comic-btn comic-cta press self-start px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+            >
+              <Icon name="edit" className="text-title-md" />
+              Edit details
+            </button>
+          </div>
+        )}
+      </SectionCard>
+
+      <button
+        type="button"
+        onClick={() => auth.signOut()}
+        className="comic-btn press self-start bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+      >
+        <Icon name="logout" className="text-title-md" />
+        Log out
+      </button>
+    </div>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string }): JSX.Element {
+  return (
+    <div className="flex items-center justify-between gap-gutter-md border-b-2 border-dashed border-ink-primary/20 pb-gutter-sm last:border-0 last:pb-0">
+      <dt className="font-label text-label-md text-ink-secondary">{label}</dt>
+      <dd className="font-mono text-body-md text-ink-primary text-right">{value}</dd>
+    </div>
+  );
+}
