@@ -5,12 +5,12 @@
 :root {
   color-scheme: light;
 
-  /* walt palette tokens */
-  --ink-primary: #202734;
-  --ink-secondary: #36415a;
-  --mint-sage: #b7d894;
-  --mint-cream: #e0f8c7;
-  --surface-paper: #ffffff;
+  /* Pocmon wooden-RPG palette tokens */
+  --ink-primary: #3a2416;
+  --ink-secondary: #6f5235;
+  --mint-sage: #c0803a;
+  --mint-cream: #e9dcc0;
+  --surface-paper: #f7eedb;
 
   /* Comic geometry constants */
   --border-ink: 2px solid var(--ink-primary);
@@ -30,6 +30,12 @@ body {
 body {
   margin: 0;
   background-color: var(--mint-cream);
+  /* Faint parchment fibre speckle so the canvas reads as aged paper, not flat. */
+  background-image:
+    radial-gradient(rgba(90, 60, 30, 0.05) 0.5px, transparent 0.5px),
+    radial-gradient(rgba(90, 60, 30, 0.04) 0.5px, transparent 0.5px);
+  background-size: 7px 7px, 11px 11px;
+  background-position: 0 0, 3px 5px;
   color: var(--ink-primary);
   font-family: var(--font-mono);
 }
@@ -58,9 +64,10 @@ body {
 
 /* ── Comic component primitives ─────────────────────────────────────────── */
 @layer components {
-  /* Solid ink panel with hard offset shadow. */
+  /* Aged-paper panel with a soft top sheen and hard wood-brown offset shadow. */
   .comic-card {
     background-color: var(--surface-paper);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(90, 60, 30, 0.06));
     border: var(--border-ink);
     border-radius: 14px;
     box-shadow: var(--shadow-card);
@@ -91,8 +98,13 @@ body {
     gap: 8px;
     border: var(--border-ink);
     border-radius: 999px;
-    box-shadow: var(--shadow-interactive);
+    /* Carved-wood bevel: raised top highlight + recessed bottom edge. */
+    box-shadow:
+      var(--shadow-interactive),
+      inset 0 2px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -3px 0 rgba(58, 36, 22, 0.22);
     background-color: var(--surface-paper);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(90, 60, 30, 0.16));
     color: var(--ink-primary);
     font-family: var(--font-display);
     font-weight: 700;
@@ -104,24 +116,29 @@ body {
     box-shadow: var(--shadow-interactive);
     transform: none;
   }
-  /* Primary CTA — mint-sage fill. */
+  /* Primary CTA — oak/amber wood with fine vertical grain. */
   .comic-cta {
     background-color: var(--mint-sage);
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(58, 36, 22, 0.3)),
+      repeating-linear-gradient(90deg, rgba(58, 36, 22, 0.07) 0 2px, transparent 2px 5px);
     color: var(--ink-primary);
   }
-  /* Inverted CTA — ink fill, cream text. */
+  /* Inverted CTA — dark walnut fill, parchment text. */
   .comic-cta-ink {
     background-color: var(--ink-primary);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.28));
     color: var(--surface-paper);
   }
 
-  /* Rounded-square duotone category / icon badge. */
+  /* Carved wood-plaque badge — a bevel overlays whatever fill the markup sets. */
   .comic-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border: var(--border-ink);
     border-radius: 10px;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(58, 36, 22, 0.2));
   }
 
   /* Over-budget warning striped hatch (ink fill + cream text). */

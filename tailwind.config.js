@@ -1,22 +1,22 @@
 /** @type {import('tailwindcss').Config} */
 
 /*
- * walt — neo-brutalist comic design system.
- * Strict 5-colour palette lock:
- *   --ink-primary   #202734  (borders, shadows, headings, primary ink)
- *   --ink-secondary #36415A  (muted slate, secondary labels)
- *   --mint-sage     #B7D894  (savings / active accent)
- *   --mint-cream    #E0F8C7  (primary canvas / highlight surface)
- *   --surface-paper #FFFFFF  (inner panel fill)
+ * Pocmon — wooden-RPG / parchment design system.
+ * Strict 5-colour palette lock (carved-wood & aged-paper):
+ *   --ink-primary   #3A2416  (dark walnut: borders, shadows, text, dark panels)
+ *   --ink-secondary #6F5235  (medium brown: secondary labels)
+ *   --mint-sage     #C0803A  (oak/amber: primary wooden buttons & accents)
+ *   --mint-cream    #E9DCC0  (parchment canvas)
+ *   --surface-paper #F7EEDB  (aged paper: inner panels)
  *
  * The app's existing semantic token names are remapped onto this palette so the
- * comic look cascades across every component without touching their markup.
+ * wooden look cascades across every component without touching their markup.
  */
-const INK = '#202734';
-const INK_2 = '#36415A';
-const SAGE = '#B7D894';
-const CREAM = '#E0F8C7';
-const PAPER = '#FFFFFF';
+const INK = '#3A2416';
+const INK_2 = '#6F5235';
+const SAGE = '#C0803A';
+const CREAM = '#E9DCC0';
+const PAPER = '#F7EEDB';
 
 export default {
   darkMode: 'class',
