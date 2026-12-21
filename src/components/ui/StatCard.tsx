@@ -60,14 +60,15 @@ export function StatCard({
         </span>
       </div>
       <span className="font-mono font-bold text-display-lg-mobile tabular-nums">{value}</span>
-      {hint ? (
+      {hint && (
         <span className="font-body text-body-sm opacity-90">{hint}</span>
-      ) : onClick ? (
+      )}
+      {onClick && (
         <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase tracking-wide opacity-90">
           <Icon name="history" className="text-body-md" />
           View history
         </span>
-      ) : null}
+      )}
     </>
   );
 

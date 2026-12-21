@@ -12,19 +12,9 @@ import { validatePromise, hasErrors } from '../../utils/validation';
 import { formatINR, formatLongDate, todayISO, currencySymbol } from '../../utils/format';
 import { isFutureISO } from '../../utils/calendar';
 
-/** Received money reads black; spent money reads red, in the calendar. */
+/** Received and spent amounts are differentiated in the selected-day details. */
 const SPENT_RED = '#D92D20';
 const RECEIVED_BLACK = '#202734';
-
-/** Quick time ranges for the spending summary. `days: null` means lifetime. */
-const RANGES = [
-  { key: '24h', label: 'Last 24 hours', days: 1 },
-  { key: '7d', label: 'Last 7 days', days: 7 },
-  { key: '30d', label: 'Last 30 days', days: 30 },
-  { key: '6m', label: 'Last 6 months', days: 182 },
-  { key: '1y', label: 'Last year', days: 365 },
-  { key: 'all', label: 'Lifetime', days: null },
-] as const;
 
 interface CalendarViewProps {
   transactions: Transaction[];
@@ -70,69 +60,8 @@ export function CalendarView({
   const dayPromise = promiseResults.find((r) => r.promise.date === selectedIso) ?? null;
   const isFuture = isFutureISO(selectedIso);
 
-  const [rangeKey, setRangeKey] = useState<string>('7d');
-  const rangeTotals = useMemo(() => {
-    const days = RANGES.find((r) => r.key === rangeKey)?.days ?? null;
-    let cutoff = '';
-    if (days !== null) {
-      const d = new Date();
-      d.setDate(d.getDate() - days);
-      cutoff = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-    let received = 0;
-    let spent = 0;
-    for (const t of transactions) {
-      if (cutoff && t.date < cutoff) continue;
-      if (t.type === 'in') received += t.amount;
-      else spent += t.amount;
-    }
-    return { received, spent, savings: received - spent };
-  }, [transactions, rangeKey]);
-
   return (
     <div className="flex flex-col gap-gutter-xl">
-      <SectionCard title="Spending summary" icon="insights">
-        <div className="flex flex-col gap-gutter-lg">
-          <label className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-md text-ink-secondary">Time range</span>
-            <select
-              value={rangeKey}
-              onChange={(e) => setRangeKey(e.target.value)}
-              className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
-            >
-              {RANGES.map((r) => (
-                <option key={r.key} value={r.key}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-            <div className="rounded-lg bg-mint-sage border-2 border-ink-primary shadow-comic-sm p-gutter-lg flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md uppercase tracking-wide text-ink-primary opacity-90">Received</span>
-              <span className="font-mono font-bold text-headline-sm tabular-nums text-ink-primary">
-                {formatINR(rangeTotals.received)}
-              </span>
-            </div>
-            <div className="rounded-lg bg-surface-paper border-2 border-ink-primary shadow-comic-sm p-gutter-lg flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md uppercase tracking-wide text-ink-secondary opacity-90">Spent</span>
-              <span className="font-mono font-bold text-headline-sm tabular-nums" style={{ color: SPENT_RED }}>
-                {formatINR(rangeTotals.spent)}
-              </span>
-            </div>
-            <div className="rounded-lg bg-mint-cream border-2 border-ink-primary shadow-comic-sm p-gutter-lg flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md uppercase tracking-wide text-ink-secondary opacity-90">Savings</span>
-              <span
-                className="font-mono font-bold text-headline-sm tabular-nums"
-                style={{ color: rangeTotals.savings < 0 ? SPENT_RED : RECEIVED_BLACK }}
-              >
-                {formatINR(rangeTotals.savings)}
-              </span>
-            </div>
-          </div>
-        </div>
-      </SectionCard>
-
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-gutter-xl items-start">
       <SectionCard title="Calendar" icon="calendar_month">
         <Calendar
