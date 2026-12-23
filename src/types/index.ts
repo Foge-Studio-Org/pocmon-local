@@ -15,6 +15,8 @@ export interface UserAccount {
   dob?: string;
   /** Optional phone number (collected at sign-up, editable in Profile). */
   phone?: string;
+  /** Local account or Google-authenticated Firebase account. */
+  authProvider?: 'local' | 'google';
   isDemo: boolean;
   /** False until the user has finished the first-run demo tour. */
   onboarded: boolean;

@@ -3,6 +3,7 @@ import type { UserAccount } from '../types';
 import type { UseAuth } from '../hooks/useAuth';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { useFinanceStats } from '../hooks/useFinanceStats';
+import { LegalPage } from './LegalPage';
 import { currencyForCountry } from '../utils/currency';
 import { setActiveCurrency } from '../utils/format';
 import { Icon } from './ui/Icon';
@@ -10,14 +11,14 @@ import { OverviewView } from './views/OverviewView';
 import { TransactionsView } from './views/TransactionsView';
 import { CalendarView } from './views/CalendarView';
 import { GoalsView } from './views/GoalsView';
-import { TargetView } from './views/TargetView';
 import { CoachView } from './views/CoachView';
 import { ProfileView } from './views/ProfileView';
 import { NotificationPrompt } from './NotificationPrompt';
 import { DemoTour } from './DemoTour';
 import { useSystemNotifications } from '../hooks/useSystemNotifications';
 
-type NavKey = 'overview' | 'transactions' | 'calendar' | 'goals' | 'target' | 'coach' | 'profile';
+type NavKey = 'overview' | 'transactions' | 'calendar' | 'goals' | 'coach' | 'profile';
+type Theme = 'light' | 'dark';
 
 interface NavItem {
   key: NavKey;
@@ -30,7 +31,6 @@ const NAV: NavItem[] = [
   { key: 'transactions', label: 'Transactions', icon: 'receipt_long' },
   { key: 'calendar', label: 'Calendar', icon: 'calendar_month' },
   { key: 'goals', label: 'Budgets', icon: 'savings' },
-  { key: 'target', label: 'Savings Vault', icon: 'track_changes' },
   { key: 'coach', label: 'Money Coach', icon: 'psychology' },
 ];
 
@@ -38,8 +38,7 @@ const PAGE_META: Record<NavKey, { title: string; subtitle: string }> = {
   overview: { title: 'Overview', subtitle: 'Your money at a glance' },
   transactions: { title: 'Transactions', subtitle: 'Log, edit and search your entries' },
   calendar: { title: 'Calendar', subtitle: 'Review past days and plan future promises' },
-  goals: { title: 'Budgets', subtitle: 'Targets, limits and milestones' },
-  target: { title: 'Savings Vault', subtitle: 'Your daily savings plan' },
+  goals: { title: 'Budgets', subtitle: 'Spending limits and daily savings plans' },
   coach: { title: 'Money Coach', subtitle: 'Advice from your spending' },
   profile: { title: 'Profile', subtitle: 'Your account details' },
 };
@@ -80,7 +79,24 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
   const data = useFinanceData(user);
   const stats = useFinanceStats(data.transactions, data.goal, data.budget, data.promises);
   const [active, setActive] = useState<NavKey>('overview');
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      return localStorage.getItem('pocmon.theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+  const [legalPage, setLegalPage] = useState<'privacy' | 'terms' | null>(null);
   const meta = PAGE_META[active];
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem('pocmon.theme', theme);
+    } catch {
+      // The theme still applies for this session when storage is unavailable.
+    }
+  }, [theme]);
 
   // State-derived events (a broken promise, a new no-spend streak) auto-fire to
   // the device's notification centre; a first-run prompt asks for permission.
@@ -112,6 +128,16 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
     );
   }
 
+  if (legalPage) {
+    return (
+      <LegalPage
+        page={legalPage}
+        onBack={() => setLegalPage(null)}
+        onNavigate={setLegalPage}
+      />
+    );
+  }
+
   const renderView = (): JSX.Element => {
     switch (active) {
       case 'overview':
@@ -137,27 +163,43 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
         return (
           <CalendarView
             transactions={data.transactions}
+            noSpendStreak={stats.noSpendStreak}
             promiseResults={stats.promiseResults}
             onSavePromise={data.savePromise}
             onDeletePromise={data.deletePromise}
           />
         );
       case 'goals':
-        return <GoalsView stats={stats} budget={data.budget} onSaveBudget={data.setBudget} />;
-      case 'target':
         return (
-          <TargetView
+          <GoalsView
             stats={stats}
+            budget={data.budget}
+            onSaveBudget={data.setBudget}
             targets={data.targets}
+            transactions={data.transactions}
             onAddTarget={data.addTarget}
             onUpdateTarget={data.updateTarget}
             onRemoveTarget={data.removeTarget}
           />
         );
       case 'coach':
-        return <CoachView stats={stats} transactions={data.transactions} />;
+        return <CoachView stats={stats} transactions={data.transactions} targets={data.targets} />;
       case 'profile':
-        return <ProfileView user={user} auth={auth} />;
+        return (
+          <ProfileView
+            user={user}
+            auth={auth}
+            badges={stats.badges}
+            financeData={{
+              transactions: data.transactions,
+              goal: data.goal,
+              budget: data.budget,
+              promises: data.promises,
+              targets: data.targets,
+            }}
+            onPrivacy={() => setLegalPage('privacy')}
+          />
+        );
       default:
         return (
           <OverviewView
@@ -170,12 +212,12 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
     }
   };
 
-  // Mobile dock: split the 7 tabs around the raised quick-add button.
+  // Mobile dock: split the tabs around the raised quick-add button.
   const leftTabs = NAV.slice(0, 3);
   const rightTabs = NAV.slice(3);
 
   return (
-    <div className="min-h-screen flex bg-light-surface text-ink-primary">
+    <div className="app-shell min-h-screen flex bg-light-surface text-ink-primary">
       {/* Desktop sidebar — white comic panel */}
       <aside className="hidden lg:flex w-60 shrink-0 min-h-screen sticky top-0 h-screen p-gutter-xl">
         <div className="comic-card w-full h-full p-gutter-lg flex flex-col justify-between">
@@ -242,6 +284,7 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
             <Wordmark size="sm" />
           </button>
           <div className="flex items-center gap-gutter-sm">
+            <ThemeToggle theme={theme} onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
             <button
               type="button"
               data-tour="profile"
@@ -265,6 +308,7 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
 
             {/* Top-right actions — desktop (mobile has them in the top bar) */}
             <div className="hidden lg:flex items-center gap-gutter-md">
+              <ThemeToggle theme={theme} onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
               <button
                 type="button"
                 data-tour="add"
@@ -277,9 +321,80 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
             </div>
           </header>
 
+          {user.authProvider === 'google' && (
+            <section
+              aria-live="polite"
+              className="comic-card flex flex-wrap items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md"
+            >
+              <p className="inline-flex items-center gap-gutter-sm font-body text-body-sm text-ink-secondary">
+                <Icon
+                  name={data.syncStatus === 'synced' ? 'cloud_done' : data.syncStatus === 'error' ? 'cloud_off' : 'cloud_sync'}
+                  className="text-title-md"
+                />
+                {data.syncStatus === 'loading' && 'Loading your cloud data…'}
+                {data.syncStatus === 'syncing' && 'Syncing your changes…'}
+                {data.syncStatus === 'synced' && 'Your finance data is synced to Google.'}
+                {data.syncStatus === 'error' && (data.syncError ?? 'Cloud sync needs attention.')}
+                {data.syncStatus === 'conflict' && 'Choose how to handle your existing cloud and local data.'}
+              </p>
+              {data.syncStatus === 'error' && (
+                <button
+                  type="button"
+                  onClick={data.retrySync}
+                  className="comic-btn press bg-surface-paper px-gutter-md py-gutter-sm text-label-md"
+                >
+                  Retry sync
+                </button>
+              )}
+            </section>
+          )}
+
           <main>{renderView()}</main>
         </div>
       </div>
+
+      {user.authProvider === 'google' && data.pendingImport && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink-primary/60 p-gutter-md">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sync-conflict-title"
+            className="comic-card w-full max-w-lg p-gutter-xl"
+          >
+            <h2 id="sync-conflict-title" className="font-display text-headline-sm text-ink-primary">
+              Choose which data to keep
+            </h2>
+            <p className="mt-gutter-sm font-body text-body-md text-ink-secondary">
+              This Google account already has finance data, and this device has{' '}
+              {data.pendingImport.transactions.length} local transactions. Merge both sets, or use only
+              the cloud data? Matching item IDs keep the cloud version.
+            </p>
+            {data.syncError && (
+              <p role="alert" className="mt-gutter-md font-body text-body-sm text-ink-primary">
+                {data.syncError}
+              </p>
+            )}
+            <div className="mt-gutter-xl flex flex-wrap justify-end gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => void data.resolveSyncConflict('cloud')}
+                disabled={data.syncStatus === 'syncing'}
+                className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-md text-label-md"
+              >
+                Keep cloud data
+              </button>
+              <button
+                type="button"
+                onClick={() => void data.resolveSyncConflict('merge')}
+                disabled={data.syncStatus === 'syncing'}
+                className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-md"
+              >
+                Merge local data
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Mobile floating comic dock — 3 tabs · raised + · 3 tabs */}
       <nav
@@ -297,7 +412,7 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
           data-tour="add"
           onClick={() => setActive('transactions')}
           aria-label="Quick add expense"
-          className="press comic-badge rounded-full w-12 h-12 -mt-8 bg-mint-sage text-ink-primary shadow-comic shrink-0 mx-gutter-xs"
+          className="press comic-badge rounded-full w-12 h-12 -mt-8 bg-light-primary text-light-on-primary shadow-comic shrink-0 mx-gutter-xs"
         >
           <Icon name="add" className="text-headline-md" />
         </button>
@@ -349,6 +464,27 @@ function DockTab({
       }`}
     >
       <Icon name={item.icon} className="text-headline-sm" />
+    </button>
+  );
+}
+
+function ThemeToggle({
+  theme,
+  onToggle,
+}: {
+  theme: Theme;
+  onToggle: () => void;
+}): JSX.Element {
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={`Switch to ${nextTheme} mode`}
+      title={`Switch to ${nextTheme} mode`}
+      className="press inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline bg-light-surface text-light-primary"
+    >
+      <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} className="text-title-md" />
     </button>
   );
 }

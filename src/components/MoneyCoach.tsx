@@ -1,156 +1,159 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { Transaction } from '../types';
-import { runPythonCoach } from '../utils/pyCoach';
-import type { CoachOutput } from '../utils/pyCoach';
-import { formatINR } from '../utils/format';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
+import type { FinanceStats, SavingsTarget, Transaction } from '../types';
+import { answerLocalCoachQuestion, COACH_SUGGESTIONS } from '../utils/moneyCoach';
 import { Icon } from './ui/Icon';
 
 interface MoneyCoachProps {
   transactions: Transaction[];
+  stats: FinanceStats;
+  targets: SavingsTarget[];
 }
 
-type Status = 'idle' | 'loading' | 'ready' | 'error';
+interface ChatMessage {
+  id: number;
+  role: 'assistant' | 'user';
+  text: string;
+}
 
-/**
- * Money coach powered by real Python (Pyodide) running in the browser. It
- * reads an editable CSV of case scenarios (public/coach/coach_rules.csv) and
- * returns the advice for whichever scenarios match the student's ledger.
- */
-export function MoneyCoach({ transactions }: MoneyCoachProps): JSX.Element {
-  const [status, setStatus] = useState<Status>('idle');
-  const [output, setOutput] = useState<CoachOutput | null>(null);
-  const [error, setError] = useState<string | null>(null);
+const WELCOME: ChatMessage = {
+  id: 0,
+  role: 'assistant',
+  text: 'Hi! I can help you understand your money. Ask about spending, budgets, savings goals, or your streak. I calculate answers from the entries on this device.',
+};
 
-  const run = useCallback(async (): Promise<void> => {
-    setStatus('loading');
-    setError(null);
-    try {
-      const result = await runPythonCoach(transactions);
-      setOutput(result);
-      setStatus('ready');
-    } catch {
-      setError(
-        "Couldn't analyze your spending. The coach needs an internet connection the first time it runs. Check your connection and try again.",
-      );
-      setStatus('error');
-    }
-  }, [transactions]);
+export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): JSX.Element {
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
+  const [question, setQuestion] = useState('');
+  const nextId = useRef(1);
+  const transcriptRef = useRef<HTMLOListElement>(null);
 
-  // Run once on mount. Re-running after edits is a manual button so we don't
-  // re-crunch on every keystroke elsewhere.
   useEffect(() => {
-    void run();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const transcript = transcriptRef.current;
+    if (transcript) transcript.scrollTop = transcript.scrollHeight;
+  }, [messages]);
+
+  const sendQuestion = (value: string): void => {
+    const text = value.trim();
+    if (!text) return;
+    const answer = answerLocalCoachQuestion(text, { transactions, stats, targets });
+    const userMessage: ChatMessage = { id: nextId.current++, role: 'user', text };
+    const assistantMessage: ChatMessage = { id: nextId.current++, role: 'assistant', text: answer };
+    setMessages((current) => [...current, userMessage, assistantMessage]);
+    setQuestion('');
+  };
+
+  const handleSubmit = (event: FormEvent): void => {
+    event.preventDefault();
+    sendQuestion(question);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      sendQuestion(question);
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-gutter-lg">
-      <div className="flex items-center justify-between gap-gutter-md flex-wrap">
-        <span className="comic-badge w-10 h-10 bg-ink-primary text-mint-cream shrink-0">
+    <section className="comic-card overflow-hidden flex flex-col min-h-[560px]" aria-label="Money Coach chat">
+      <header className="flex items-center gap-gutter-md border-b border-light-outline p-gutter-lg">
+        <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shrink-0">
           <Icon name="psychology" className="text-title-md" />
         </span>
-        <button
-          type="button"
-          onClick={() => void run()}
-          disabled={status === 'loading'}
-          className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px] disabled:opacity-60"
-        >
-          <Icon
-            name={status === 'loading' ? 'progress_activity' : 'insights'}
-            className={`text-title-md ${status === 'loading' ? 'animate-spin' : ''}`}
-          />
-          {status === 'loading' ? 'Analyzing…' : 'Analyze my spending'}
-        </button>
-      </div>
-
-      {status === 'loading' && !output && (
-        <div
-          role="status"
-          aria-label="Analyzing your spending"
-          className="flex items-center justify-center rounded-lg bg-surface-paper border-2 border-ink-primary shadow-comic-sm p-gutter-2xl"
-        >
-          <Icon name="progress_activity" className="text-headline-lg text-ink-primary animate-spin" />
+        <div className="min-w-0">
+          <h2 className="font-display text-title-md text-light-on-surface">Pocmon Money Coach</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Local analysis · no API · your data stays on this device
+          </p>
         </div>
-      )}
+      </header>
 
-      {status === 'error' && error && (
-        <div className="flex items-start gap-gutter-md rounded-lg bg-ink-primary text-mint-cream border-2 border-ink-primary shadow-comic-sm p-gutter-lg">
-          <Icon name="error" className="text-headline-sm shrink-0" />
-          <p className="font-body text-body-md text-pretty">{error}</p>
-        </div>
-      )}
-
-      {output && (
-        <>
-          <Metrics output={output} transactions={transactions} />
-
-          {output.tips.length === 0 ? (
-            <div className="flex items-center gap-gutter-md rounded-lg bg-surface-paper border-2 border-ink-primary shadow-comic-sm p-gutter-lg">
-              <span className="comic-badge w-10 h-10 bg-mint-sage text-ink-primary shrink-0">
-                <Icon name="check_circle" className="text-title-md" />
+      <ol
+        ref={transcriptRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation with Money Coach"
+        className="flex-1 min-h-[250px] max-h-[440px] overflow-y-auto flex flex-col gap-gutter-lg p-gutter-lg"
+      >
+        {messages.map((message) => (
+          <li
+            key={message.id}
+            className={`flex items-start gap-gutter-sm ${
+              message.role === 'user' ? 'justify-end' : 'justify-start'
+            }`}
+          >
+            {message.role === 'assistant' && (
+              <span
+                aria-hidden="true"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-surface-variant text-light-primary shrink-0"
+              >
+                <Icon name="psychology" className="text-body-md" />
               </span>
-              <p className="font-body text-body-md text-ink-secondary">
-                No scenarios triggered — nothing needs your attention right now. Keep logging and
-                re-run anytime.
-              </p>
-            </div>
-          ) : (
-            <ul className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              {output.tips.map((tip) => (
-                <li
-                  key={tip.id}
-                  className="flex items-start gap-gutter-md rounded-lg bg-surface-paper border-2 border-ink-primary shadow-comic-sm p-gutter-lg"
-                >
-                  <span className="comic-badge w-10 h-10 bg-ink-primary text-mint-cream shrink-0">
-                    <Icon name="lightbulb" className="text-title-md" />
-                  </span>
-                  <div className="flex flex-col gap-gutter-xs min-w-0">
-                    <span className="font-display text-title-md text-ink-primary">{tip.title}</span>
-                    <span className="font-body text-body-md text-ink-secondary text-pretty">
-                      {tip.message}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
+            )}
+            <p
+              className={`max-w-[88%] rounded-2xl px-gutter-lg py-gutter-md font-body text-body-md whitespace-pre-line ${
+                message.role === 'user'
+                  ? 'bg-light-primary text-light-on-primary rounded-br-sm'
+                  : 'bg-light-surface-container text-light-on-surface rounded-bl-sm'
+              }`}
+            >
+              {message.text}
+            </p>
+          </li>
+        ))}
+      </ol>
 
-function Metrics({ output, transactions }: { output: CoachOutput; transactions: Transaction[] }): JSX.Element {
-  const m = output.metrics;
-  // Mean monthly spend: total outgoings spread over the months that have any
-  // activity (so a single busy month isn't diluted by empty ones).
-  let totalOut = 0;
-  const months = new Set<string>();
-  for (const t of transactions) {
-    months.add(t.date.slice(0, 7)); // YYYY-MM
-    if (t.type === 'out') totalOut += t.amount;
-  }
-  const monthAvg = totalOut / Math.max(months.size, 1);
-  const cells: { label: string; value: string }[] = [
-    { label: 'Balance', value: formatINR(m.balance) },
-    { label: 'Avg monthly spend', value: formatINR(monthAvg) },
-    { label: 'Entries', value: String(m.transaction_count) },
-  ];
-  return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-md">
-      {cells.map((c) => (
-        <div
-          key={c.label}
-          className="rounded-lg bg-mint-cream border-2 border-ink-primary shadow-comic-sm p-gutter-md flex flex-col gap-gutter-xs"
-        >
-          <span className="font-label text-label-sm uppercase tracking-wide text-ink-secondary">
-            {c.label}
+      <div className="border-t border-light-outline p-gutter-lg flex flex-col gap-gutter-md">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <span className="font-label text-label-sm uppercase tracking-wide text-light-on-surface-variant">
+            Suggested questions
           </span>
-          <span className="font-mono font-bold text-title-md tabular-nums text-ink-primary">
-            {c.value}
+          <span className="font-mono text-label-sm text-light-on-surface-variant">
+            {COACH_SUGGESTIONS.length} prompts
           </span>
         </div>
-      ))}
-    </div>
+        <div className="flex flex-wrap gap-gutter-xs max-h-24 overflow-y-auto">
+          {COACH_SUGGESTIONS.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => sendQuestion(suggestion)}
+              className="press rounded-full border border-light-outline bg-light-surface px-gutter-md py-gutter-xs font-label text-label-sm text-light-primary hover:bg-light-surface-variant"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex items-end gap-gutter-sm">
+          <label className="sr-only" htmlFor="money-coach-question">
+            Ask Money Coach a question
+          </label>
+          <textarea
+            id="money-coach-question"
+            rows={2}
+            maxLength={400}
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Ask about your spending, budget, or goals…"
+            className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl px-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface outline-none focus:ring-2 focus:ring-light-primary"
+          />
+          <button
+            type="submit"
+            disabled={!question.trim()}
+            className="comic-btn comic-cta press w-12 h-12 shrink-0 disabled:opacity-50"
+            aria-label="Send question"
+            title="Send question"
+          >
+            <Icon name="send" className="text-title-md" />
+          </button>
+        </form>
+        <p className="font-body text-label-sm text-light-on-surface-variant">
+          Enter to send · Shift+Enter for a new line
+        </p>
+      </div>
+    </section>
   );
 }

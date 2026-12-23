@@ -279,7 +279,7 @@ export function OverviewView({ stats, transactions, goal, onSaveGoal }: Overview
       </div>
 
       <SectionCard title="No-spend streak" icon="local_fire_department">
-        <Streak days={stats.noSpendStreak} />
+        <Streak days={stats.noSpendStreak} transactions={transactions} />
       </SectionCard>
 
       {meta && (

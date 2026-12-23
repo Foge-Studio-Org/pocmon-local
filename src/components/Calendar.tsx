@@ -6,6 +6,8 @@ import { Icon } from './ui/Icon';
 export interface DayMarker {
   /** The day has at least one logged transaction. */
   hasActivity: boolean;
+  /** No money-out transaction was logged on this day. */
+  noSpend?: boolean;
   /** Status of a keep-up promise on the day, if any. */
   promiseStatus?: PromiseStatus;
 }
@@ -23,13 +25,14 @@ interface CalendarProps {
  * otherwise a plain activity wash shows money moved. Each treatment maps 1:1 to
  * a legend swatch below, so nothing is ambiguous.
  */
-type Fill = PromiseStatus | 'activity' | null;
+type Fill = PromiseStatus | 'noSpend' | 'activity' | null;
 
 const FILL_CLASS: Record<Exclude<Fill, null>, string> = {
-  kept: 'bg-mint-sage text-ink-primary border-2 border-ink-primary',
-  broken: 'bg-ink-primary text-mint-cream border-2 border-ink-primary',
+  kept: 'promise-kept border',
+  broken: 'bg-light-error text-light-on-error border border-light-error',
   pending: 'bg-surface-paper text-ink-primary border-2 border-dashed border-ink-secondary',
-  activity: 'bg-mint-cream text-ink-primary border-2 border-ink-primary',
+  noSpend: 'bg-light-primary text-light-on-primary border border-light-primary',
+  activity: 'bg-light-surface-container text-light-on-surface border border-light-outline',
 };
 
 export function Calendar({
@@ -90,7 +93,9 @@ export function Calendar({
         {cells.map((cell) => {
           const marker = markers.get(cell.iso);
           const selected = cell.iso === selectedIso;
-          const fill: Fill = marker?.promiseStatus ?? (marker?.hasActivity ? 'activity' : null);
+          const fill: Fill =
+            marker?.promiseStatus ??
+            (marker?.noSpend ? 'noSpend' : marker?.hasActivity ? 'activity' : null);
 
           const toneClass = fill
             ? FILL_CLASS[fill]
@@ -111,7 +116,7 @@ export function Calendar({
               key={cell.iso}
               type="button"
               aria-pressed={selected}
-              aria-label={cell.iso}
+              aria-label={`${cell.iso}${marker?.noSpend ? ', no spending' : ''}`}
               onClick={() => onSelectDay(cell.iso)}
               className={`flex items-center justify-center aspect-square rounded-lg font-label text-label-md tabular-nums transition-colors duration-state-change ${toneClass} ${ringClass}`}
             >
@@ -122,10 +127,11 @@ export function Calendar({
       </div>
 
       <div className="flex flex-wrap items-center gap-gutter-md font-body text-body-sm text-ink-secondary">
-        <LegendSwatch className="bg-mint-cream border-2 border-ink-primary" label="Activity logged" />
+        <LegendSwatch className="bg-light-primary border border-light-primary" label="No spend" />
+        <LegendSwatch className="bg-light-surface-container border border-light-outline" label="Activity logged" />
         <LegendSwatch className="bg-surface-paper border-2 border-dashed border-ink-secondary" label="Promise pending" />
-        <LegendSwatch className="bg-mint-sage border-2 border-ink-primary" label="Promise kept" />
-        <LegendSwatch className="bg-ink-primary border-2 border-ink-primary" label="Promise broken" />
+        <LegendSwatch className="promise-kept border" label="Promise kept" />
+        <LegendSwatch className="bg-light-error border border-light-error" label="Promise broken" />
       </div>
     </div>
   );

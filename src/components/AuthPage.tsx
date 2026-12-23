@@ -69,6 +69,12 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
     }
   };
 
+  const handleGoogleSignIn = (): void => {
+    setError(null);
+    setNotice(null);
+    void finish(auth.signInWithGoogle());
+  };
+
   const switchMode = (next: Mode): void => {
     setMode(next);
     setError(null);
@@ -247,6 +253,12 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
               </p>
             )}
 
+            {auth.authError && (
+              <p role="alert" className="font-body text-body-sm text-ink-primary bg-mint-cream border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm">
+                {auth.authError}
+              </p>
+            )}
+
             {notice && (
               <p
                 role="status"
@@ -266,8 +278,30 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
             </button>
           </form>
 
+          <div className="flex flex-col gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm text-ink-secondary">
+              <span className="h-px flex-1 bg-ink-primary/20" />
+              <span className="font-label text-label-sm">or</span>
+              <span className="h-px flex-1 bg-ink-primary/20" />
+            </div>
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={busy || !auth.firebaseConfigured}
+              className="comic-btn press flex items-center justify-center gap-gutter-sm bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <Icon name="login" className="text-title-md" />
+              {mode === 'in' ? 'Continue with Google' : 'Sign up with Google'}
+            </button>
+            {!auth.firebaseConfigured && (
+              <p className="font-body text-body-sm text-ink-secondary text-center">
+                Add your Firebase project settings to enable Google sign-in.
+              </p>
+            )}
+          </div>
+
           <p className="font-body text-body-sm text-ink-secondary text-center">
-            This is a local build — your account and data stay in this browser.
+            Local accounts stay on this device. Google accounts can sync finance data across devices.
           </p>
         </div>
     </div>

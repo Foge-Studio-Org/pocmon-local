@@ -1,8 +1,8 @@
 # Pocmon — local build
 
-A fully local, offline-first version of the Pocmon student expense tracker.
-No backend, no database, no API keys: your account and all finance data are
-stored in the browser's `localStorage` on this machine.
+A local-first version of the Pocmon student expense tracker. Local accounts
+store data in this browser. Google accounts use Firebase Authentication and
+Cloud Firestore to sync finance data across devices.
 
 ## Run it
 
@@ -23,18 +23,40 @@ A sample account is pre-loaded with example data:
 You can also create your own local account from the **Sign up** tab — new
 accounts get the interactive tour and start empty.
 
+## Google sign-in and cloud sync
+
+Google sign-in requires a Firebase project:
+
+1. Create a Firebase project and register a web app.
+2. Copy `.env.example` to `.env.local` and fill in the web app configuration
+   values from Firebase project settings. These are public client configuration
+   values; never put service-account credentials in the app.
+3. In Firebase **Authentication → Sign-in method**, enable Google. Add the
+   app's local and deployed hostnames under **Settings → Authorized domains**.
+4. Create a **Cloud Firestore** database and apply the rules in `firestore.rules`
+   using the Firebase Console or Firebase CLI.
+5. Restart the dev server.
+
+Local accounts remain local. When a local user connects Google from Profile,
+their data is imported automatically if the Firebase account has no data. If it
+already has data, Pocmon asks whether to merge the local data or keep the cloud
+data. Existing Supabase cloud records are not migrated automatically.
+
 ## Where data lives
 
-Everything is saved in this browser under `localStorage` keys prefixed with
-`moneywise.` (users, the current session, and per-user finance data). Clearing
-the browser's site data resets the app. Nothing ever leaves your machine.
+Local accounts and their finance data are saved in this browser under
+`localStorage` keys prefixed with `moneywise.`. Google sign-in uses Firebase
+Authentication, and that account's profile and finance data are stored in
+Cloud Firestore and cached in the browser. Firestore rules restrict each
+account to its own documents. Clearing browser site data removes the local
+cache, but does not remove cloud data.
 
 ## Notes
 
-- The **Money Coach** runs a small Python script in the browser via Pyodide,
-  which downloads once from a CDN the first time you open that page — so that
-  one feature needs an internet connection on first use. Everything else works
-  offline.
+- The **Money Coach** analyzes locally stored finance data in the browser and
+  does not call an AI API.
+- Local accounts work offline. Google sign-in and cloud sync require an
+  internet connection and Firebase configuration.
 - Fonts and icons load from Google Fonts with built-in fallbacks, so the app
   still works without them.
 

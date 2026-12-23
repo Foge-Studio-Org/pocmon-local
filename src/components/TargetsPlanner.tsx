@@ -152,8 +152,11 @@ function TargetCard({ plan, onUpdate, onRemove }: TargetCardProps): JSX.Element 
         aria-valuemax={100}
       >
         <div
-          className={`h-full rounded-full transition-all duration-surface-enter ${plan.reached ? 'bg-success' : 'bg-brand-charcoal'}`}
-          style={{ width: `${plan.percent}%` }}
+          className="h-full rounded-full transition-all duration-surface-enter"
+          style={{
+            width: `${plan.percent}%`,
+            backgroundColor: plan.reached ? 'var(--success-color)' : 'var(--progress-primary-color)',
+          }}
         />
       </div>
 

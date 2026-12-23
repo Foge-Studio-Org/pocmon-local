@@ -3,6 +3,7 @@ import type { FinanceData, SavingsTarget, UserAccount } from '../types';
 const USERS_KEY = 'moneywise.users';
 const SESSION_KEY = 'moneywise.session';
 const DATA_PREFIX = 'moneywise.data.';
+const PENDING_GOOGLE_IMPORT_KEY = 'moneywise.pending-google-import';
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -87,6 +88,14 @@ function migrateTargets(data: StoredFinanceData): SavingsTarget[] {
 
 export function loadFinanceData(userId: string): FinanceData {
   const data = read<StoredFinanceData>(`${DATA_PREFIX}${userId}`, EMPTY_DATA);
+  return normalizeFinanceData(data);
+}
+
+export function normalizeFinanceData(value: unknown): FinanceData {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { ...EMPTY_DATA };
+  }
+  const data = value as StoredFinanceData;
   return {
     transactions: Array.isArray(data.transactions) ? data.transactions : [],
     goal: data.goal ?? null,
@@ -114,4 +123,23 @@ export function financeDataExists(userId: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Hold a local ledger during Google sign-in until it can sync. */
+export function savePendingGoogleImport(data: FinanceData): void {
+  localStorage.setItem(PENDING_GOOGLE_IMPORT_KEY, JSON.stringify(data));
+}
+
+export function loadPendingGoogleImport(): FinanceData | null {
+  const raw = localStorage.getItem(PENDING_GOOGLE_IMPORT_KEY);
+  if (raw === null) return null;
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('The pending local finance data is invalid.');
+  }
+  return normalizeFinanceData(parsed);
+}
+
+export function clearPendingGoogleImport(): void {
+  localStorage.removeItem(PENDING_GOOGLE_IMPORT_KEY);
 }

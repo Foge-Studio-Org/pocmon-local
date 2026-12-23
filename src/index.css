@@ -5,21 +5,138 @@
 :root {
   color-scheme: light;
 
-  /* Pocmon wooden-RPG palette tokens */
-  --ink-primary: #3a2416;
-  --ink-secondary: #6f5235;
-  --mint-sage: #c0803a;
-  --mint-cream: #e9dcc0;
-  --surface-paper: #f7eedb;
+  --primary-rgb: 10 92 255;
+  --on-primary-rgb: 255 255 255;
+  --surface-rgb: 255 255 255;
+  --on-surface-rgb: 10 92 255;
+  --surface-variant-rgb: 239 240 255;
+  --on-surface-variant-rgb: 0 59 175;
+  --outline-rgb: 181 196 255;
+  --success-rgb: 22 163 74;
+  --on-success-rgb: 255 255 255;
+  --success-color: #16a34a;
+  --progress-primary-color: #0a5cff;
 
-  /* Comic geometry constants */
-  --border-ink: 2px solid var(--ink-primary);
-  --shadow-card: 4px 4px 0px var(--ink-primary);
-  --shadow-interactive: 3px 3px 0px var(--ink-primary);
+  --ink-primary-rgb: var(--on-surface-rgb);
+  --ink-secondary-rgb: var(--on-surface-variant-rgb);
+  --mint-sage-rgb: var(--surface-variant-rgb);
+  --mint-cream-rgb: var(--surface-variant-rgb);
+  --surface-paper-rgb: var(--surface-rgb);
+  --light-primary-rgb: var(--primary-rgb);
+  --light-on-primary-rgb: var(--on-primary-rgb);
+  --light-primary-container-rgb: var(--surface-variant-rgb);
+  --light-on-primary-container-rgb: var(--on-surface-rgb);
+  --light-secondary-rgb: var(--on-surface-variant-rgb);
+  --light-on-secondary-rgb: var(--surface-rgb);
+  --light-secondary-container-rgb: var(--surface-variant-rgb);
+  --light-on-secondary-container-rgb: var(--on-surface-rgb);
+  --light-tertiary-rgb: var(--primary-rgb);
+  --light-on-tertiary-rgb: var(--on-primary-rgb);
+  --light-tertiary-container-rgb: var(--surface-variant-rgb);
+  --light-on-tertiary-container-rgb: var(--on-surface-rgb);
+  --light-error-rgb: 217 45 32;
+  --light-on-error-rgb: 255 255 255;
+  --light-error-container-rgb: 255 235 233;
+  --light-on-error-container-rgb: 140 35 25;
+  --light-background-rgb: var(--surface-rgb);
+  --light-on-background-rgb: var(--on-surface-rgb);
+  --light-surface-rgb: var(--surface-rgb);
+  --light-surface-dim-rgb: 246 248 255;
+  --light-surface-bright-rgb: var(--surface-rgb);
+  --light-surface-container-lowest-rgb: var(--surface-rgb);
+  --light-surface-container-low-rgb: 250 251 255;
+  --light-surface-container-rgb: var(--surface-variant-rgb);
+  --light-surface-container-high-rgb: 231 235 255;
+  --light-surface-container-highest-rgb: 213 222 255;
+  --light-on-surface-rgb: var(--on-surface-rgb);
+  --light-surface-variant-rgb: var(--surface-variant-rgb);
+  --light-on-surface-variant-rgb: var(--on-surface-variant-rgb);
+  --light-outline-rgb: var(--outline-rgb);
+  --light-outline-variant-rgb: var(--outline-rgb);
+  --light-inverse-surface-rgb: 0 59 175;
+  --light-inverse-on-surface-rgb: 255 255 255;
+  --light-inverse-primary-rgb: 181 196 255;
+
+  --dark-primary-rgb: 124 168 255;
+  --dark-on-primary-rgb: 5 5 7;
+  --dark-primary-container-rgb: 35 43 59;
+  --dark-on-primary-container-rgb: 168 198 255;
+  --dark-secondary-rgb: 168 198 255;
+  --dark-on-secondary-rgb: 5 5 7;
+  --dark-secondary-container-rgb: 35 43 59;
+  --dark-on-secondary-container-rgb: 244 246 250;
+  --dark-tertiary-rgb: 124 168 255;
+  --dark-on-tertiary-rgb: 5 5 7;
+  --dark-tertiary-container-rgb: 35 43 59;
+  --dark-on-tertiary-container-rgb: 244 246 250;
+  --dark-error-rgb: 255 139 125;
+  --dark-on-error-rgb: 5 5 7;
+  --dark-error-container-rgb: 80 26 25;
+  --dark-on-error-container-rgb: 255 210 204;
+  --dark-background-rgb: 5 5 7;
+  --dark-on-background-rgb: 244 246 250;
+  --dark-surface-rgb: 5 5 7;
+  --dark-surface-dim-rgb: 5 5 7;
+  --dark-surface-bright-rgb: 28 31 40;
+  --dark-surface-container-lowest-rgb: 5 5 7;
+  --dark-surface-container-low-rgb: 12 13 18;
+  --dark-surface-container-rgb: 12 13 18;
+  --dark-surface-container-high-rgb: 20 23 31;
+  --dark-surface-container-highest-rgb: 35 43 59;
+  --dark-on-surface-rgb: 244 246 250;
+  --dark-surface-variant-rgb: 12 13 18;
+  --dark-on-surface-variant-rgb: 168 198 255;
+  --dark-outline-rgb: 35 43 59;
+  --dark-outline-variant-rgb: 35 43 59;
+  --dark-inverse-surface-rgb: 244 246 250;
+  --dark-inverse-on-surface-rgb: 5 5 7;
+  --dark-inverse-primary-rgb: 0 59 175;
+  --chart-spent: #d92d20;
+  --chart-received: #003baf;
+
+  --ink-primary: rgb(var(--ink-primary-rgb));
+  --ink-secondary: rgb(var(--ink-secondary-rgb));
+  --mint-sage: rgb(var(--mint-sage-rgb));
+  --mint-cream: rgb(var(--mint-cream-rgb));
+  --surface-paper: rgb(var(--surface-paper-rgb));
+  --light-primary: rgb(var(--light-primary-rgb));
+  --light-outline: rgb(var(--light-outline-rgb));
+  --border-ink: 1px solid rgb(var(--light-outline-rgb));
+  --shadow-card: 0 12px 40px rgb(10 92 255 / 0.08);
+  --shadow-interactive: 0 4px 16px rgb(10 92 255 / 0.06);
   --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
 
-  --font-display: 'Biski', 'Space Grotesk', sans-serif;
-  --font-mono: 'Ahamono', 'Space Mono', 'JetBrains Mono', monospace;
+.dark {
+  color-scheme: dark;
+  --primary-rgb: 124 168 255;
+  --on-primary-rgb: 5 5 7;
+  --surface-rgb: 5 5 7;
+  --on-surface-rgb: 244 246 250;
+  --surface-variant-rgb: 12 13 18;
+  --on-surface-variant-rgb: 168 198 255;
+  --outline-rgb: 35 43 59;
+  --success-rgb: 74 222 128;
+  --on-success-rgb: 5 5 7;
+  --success-color: #4ade80;
+  --progress-primary-color: #7ca8ff;
+  --light-primary-container-rgb: 35 43 59;
+  --light-error-rgb: 255 139 125;
+  --light-error-container-rgb: 80 26 25;
+  --light-on-error-container-rgb: 255 210 204;
+  --light-surface-dim-rgb: 5 5 7;
+  --light-surface-container-low-rgb: 12 13 18;
+  --light-surface-container-high-rgb: 20 23 31;
+  --light-surface-container-highest-rgb: 35 43 59;
+  --light-inverse-surface-rgb: 244 246 250;
+  --light-inverse-on-surface-rgb: 5 5 7;
+  --light-inverse-primary-rgb: 0 59 175;
+  --chart-spent: #ff8b7d;
+  --chart-received: #a8c6ff;
+  --shadow-card: 0 12px 40px rgb(0 0 0 / 0.45);
+  --shadow-interactive: 0 4px 16px rgb(0 0 0 / 0.35);
 }
 
 html,
@@ -29,15 +146,13 @@ body {
 
 body {
   margin: 0;
-  background-color: var(--mint-cream);
-  /* Faint parchment fibre speckle so the canvas reads as aged paper, not flat. */
-  background-image:
-    radial-gradient(rgba(90, 60, 30, 0.05) 0.5px, transparent 0.5px),
-    radial-gradient(rgba(90, 60, 30, 0.04) 0.5px, transparent 0.5px);
-  background-size: 7px 7px, 11px 11px;
-  background-position: 0 0, 3px 5px;
-  color: var(--ink-primary);
-  font-family: var(--font-mono);
+  background-color: rgb(var(--light-surface-rgb));
+  color: rgb(var(--light-on-surface-rgb));
+  font-family: var(--font-display);
+}
+
+.app-shell {
+  background-image: radial-gradient(ellipse at 50% 0%, rgb(var(--primary-rgb) / 0.045), transparent 50rem);
 }
 
 /* Material Symbols — rendered as crisp ink line icons. */
@@ -64,48 +179,43 @@ body {
 
 /* ── Comic component primitives ─────────────────────────────────────────── */
 @layer components {
-  /* Aged-paper panel with a soft top sheen and hard wood-brown offset shadow. */
+  /* Frosted cobalt surface panel. */
   .comic-card {
-    background-color: var(--surface-paper);
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(90, 60, 30, 0.06));
-    border: var(--border-ink);
-    border-radius: 14px;
+    background-color: rgb(var(--surface-paper-rgb) / 0.82);
+    background-image: none;
+    border: 1px solid rgb(var(--light-outline-rgb) / 0.72);
+    border-radius: 16px;
     box-shadow: var(--shadow-card);
+    backdrop-filter: blur(16px);
   }
 
-  /* Interactive press physics for buttons, pills and tappable cards. */
+  /* Quiet interaction states for buttons, pills and tappable cards. */
   .press {
     transition:
       transform 140ms var(--ease-snap),
-      box-shadow 140ms var(--ease-snap),
+      border-color 140ms var(--ease-snap),
       background-color 140ms var(--ease-snap);
   }
   .press:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: 5px 5px 0px var(--ink-primary);
+    transform: translateY(-1px);
   }
   .press:active {
-    transform: translate(3px, 3px);
-    box-shadow: 0px 0px 0px var(--ink-primary);
+    transform: scale(0.98);
     transition-duration: 80ms;
   }
 
-  /* Base comic button — pill, ink border, interactive offset shadow. */
+  /* Minimal pill button with a fine cobalt hairline. */
   .comic-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    border: var(--border-ink);
+    border: 1px solid rgb(var(--light-outline-rgb));
     border-radius: 999px;
-    /* Carved-wood bevel: raised top highlight + recessed bottom edge. */
-    box-shadow:
-      var(--shadow-interactive),
-      inset 0 2px 0 rgba(255, 255, 255, 0.45),
-      inset 0 -3px 0 rgba(58, 36, 22, 0.22);
-    background-color: var(--surface-paper);
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(90, 60, 30, 0.16));
-    color: var(--ink-primary);
+    box-shadow: none;
+    background-color: rgb(var(--surface-rgb) / 0.78);
+    background-image: none;
+    color: rgb(var(--on-surface-rgb));
     font-family: var(--font-display);
     font-weight: 700;
     cursor: pointer;
@@ -116,42 +226,35 @@ body {
     box-shadow: var(--shadow-interactive);
     transform: none;
   }
-  /* Primary CTA — oak/amber wood with fine vertical grain. */
+  /* Primary CTA — electric cobalt. */
   .comic-cta {
-    background-color: var(--mint-sage);
-    background-image:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(58, 36, 22, 0.3)),
-      repeating-linear-gradient(90deg, rgba(58, 36, 22, 0.07) 0 2px, transparent 2px 5px);
-    color: var(--ink-primary);
+    background-color: rgb(var(--primary-rgb));
+    background-image: none;
+    color: rgb(var(--on-primary-rgb));
   }
-  /* Inverted CTA — dark walnut fill, parchment text. */
+  /* Inverted CTA — dark surface fill, primary text. */
   .comic-cta-ink {
-    background-color: var(--ink-primary);
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.28));
-    color: var(--surface-paper);
+    background-color: rgb(var(--surface-variant-rgb));
+    background-image: none;
+    color: rgb(var(--on-surface-rgb));
   }
 
-  /* Carved wood-plaque badge — a bevel overlays whatever fill the markup sets. */
+  /* Icon badge with no texture overlay. */
   .comic-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: var(--border-ink);
+    border: 1px solid rgb(var(--light-outline-rgb));
     border-radius: 10px;
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(58, 36, 22, 0.2));
+    background-image: none;
   }
 
-  /* Over-budget warning striped hatch (ink fill + cream text). */
+  /* Over-budget warning with a restrained dark surface. */
   .comic-hatch {
-    background-color: var(--ink-primary);
-    color: var(--mint-cream);
-    background-image: repeating-linear-gradient(
-      45deg,
-      rgba(224, 248, 199, 0.16) 0,
-      rgba(224, 248, 199, 0.16) 2px,
-      transparent 2px,
-      transparent 8px
-    );
+    background-color: rgb(var(--surface-variant-rgb));
+    color: rgb(var(--on-surface-rgb));
+    background-image: none;
+    border-color: rgb(var(--light-outline-rgb));
   }
 }
 
@@ -164,9 +267,9 @@ body {
     font-variant-numeric: tabular-nums;
     background-color: var(--surface-paper);
     color: var(--ink-primary);
-    border: var(--border-ink);
+    border: 1px solid rgb(var(--light-outline-rgb));
     border-radius: 12px;
-    box-shadow: var(--shadow-interactive);
+    box-shadow: none;
     transition:
       background-color 140ms var(--ease-snap),
       box-shadow 140ms var(--ease-snap);
@@ -175,8 +278,8 @@ body {
   select:focus,
   textarea:focus {
     outline: none;
-    background-color: var(--mint-cream);
-    box-shadow: var(--shadow-card);
+    background-color: rgb(var(--light-surface-container-low-rgb));
+    box-shadow: 0 0 0 3px rgb(var(--light-primary-rgb) / 0.14);
   }
   /* Inputs nested inside a comic field wrapper shouldn't double up the border.
      The :not() chain matches the base input rule's specificity (0,3,1) and adds
@@ -242,8 +345,55 @@ select {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
   }
+
   .press:hover,
   .press:active {
     transform: none;
   }
+}
+
+.border-2 {
+  border-width: 1px;
+}
+
+.dark .border-ink-primary {
+  border-color: rgb(var(--outline-rgb));
+}
+
+.dark .bg-ink-primary {
+  background-color: rgb(var(--dark-surface-variant-rgb));
+}
+
+.dark .bg-ink-secondary {
+  background-color: rgb(var(--dark-surface-container-high-rgb));
+}
+
+.dark .bg-mint-sage {
+  background-color: rgb(var(--dark-surface-container-highest-rgb));
+}
+
+.dark .text-mint-cream,
+.dark .text-surface-paper {
+  color: rgb(var(--on-surface-rgb));
+}
+
+.dark .text-mint-sage {
+  color: rgb(var(--primary-rgb));
+}
+
+.dark [class~="text-mint-sage/80"] {
+  color: rgb(var(--primary-rgb) / 0.8);
+}
+
+.promise-kept {
+  background-color: #16a34a;
+  border-color: #16a34a;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.dark .promise-kept {
+  background-color: #4ade80;
+  border-color: #4ade80;
+  color: #050507;
 }

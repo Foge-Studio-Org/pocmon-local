@@ -58,10 +58,13 @@ export function GoalTracker({ goal, progress, onSave }: GoalTrackerProps): JSX.E
             aria-valuemax={100}
           >
             <div
-              className={`h-full rounded-full transition-all duration-surface-enter ${
-                progress.reached ? 'bg-success' : 'bg-brand-charcoal'
-              }`}
-              style={{ width: `${progress.percent}%` }}
+              className="h-full rounded-full transition-all duration-surface-enter"
+              style={{
+                width: `${progress.percent}%`,
+                backgroundColor: progress.reached
+                  ? 'var(--success-color)'
+                  : 'var(--progress-primary-color)',
+              }}
             />
           </div>
 

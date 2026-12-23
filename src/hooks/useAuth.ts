@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { UserAccount } from '../types';
+import type { User } from 'firebase/auth';
+import type { FinanceData, UserAccount } from '../types';
 import {
   loadUsers,
   saveUsers,
@@ -7,11 +8,23 @@ import {
   saveSession,
   saveFinanceData,
   financeDataExists,
+  savePendingGoogleImport,
+  clearPendingGoogleImport,
 } from '../utils/storage';
 import { hashPassword, verifyPassword } from '../utils/hash';
 import { isValidEmail } from '../utils/validation';
 import { createId } from '../utils/id';
 import { buildDemoFinanceData } from '../data/demo';
+import {
+  firebaseAuth,
+  firebaseConfigured,
+  googleAccount,
+  loadCloudUserProfile,
+  saveCloudUserProfile,
+  signInWithGooglePopup,
+  signOutFromFirebase,
+  subscribeToFirebaseAuth,
+} from '../utils/firebase';
 
 export interface AuthResult {
   ok: boolean;
@@ -43,8 +56,11 @@ export interface ProfileUpdate {
 export interface UseAuth {
   currentUser: UserAccount | null;
   ready: boolean;
+  authError: string | null;
+  firebaseConfigured: boolean;
   signUp: (input: SignUpInput) => Promise<AuthResult>;
   signIn: (input: Credentials) => Promise<AuthResult>;
+  signInWithGoogle: (localData?: FinanceData) => Promise<AuthResult>;
   updateProfile: (update: ProfileUpdate) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   finishOnboarding: () => Promise<void>;
@@ -60,6 +76,7 @@ const SEED_USER: UserAccount = {
   email: SEED_EMAIL,
   passwordHash: hashPassword(SEED_PASSWORD),
   country: 'India',
+  authProvider: 'local',
   isDemo: false,
   onboarded: true,
 };
@@ -91,15 +108,62 @@ function findByEmail(email: string): UserAccount | undefined {
   return loadUsers().find((u) => u.email.toLowerCase() === e);
 }
 
+function messageForError(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown error.';
+}
+
 export function useAuth(): UseAuth {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [ready, setReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     ensureSeed();
-    const id = loadSession();
-    if (id) setCurrentUser(loadUsers().find((u) => u.id === id) ?? null);
-    setReady(true);
+    const loadLocalSession = (): void => {
+      const id = loadSession();
+      setCurrentUser(id ? loadUsers().find((u) => u.id === id) ?? null : null);
+    };
+    if (!firebaseAuth) {
+      loadLocalSession();
+      setReady(true);
+      return;
+    }
+
+    let active = true;
+    const unsubscribe = subscribeToFirebaseAuth(
+      (firebaseUser: User | null) => {
+        if (!active) return;
+        if (!firebaseUser) {
+          loadLocalSession();
+          setReady(true);
+          return;
+        }
+        saveSession(null);
+        const account = googleAccount(firebaseUser);
+        setCurrentUser(account);
+        void loadCloudUserProfile(firebaseUser.uid).then((profile) => {
+          if (!active) return;
+          setCurrentUser({ ...account, ...profile });
+          setAuthError(null);
+          setReady(true);
+        }).catch((error: unknown) => {
+          if (!active) return;
+          setAuthError(`Could not load your Firebase profile: ${messageForError(error)}`);
+          setReady(true);
+        });
+      },
+      (error: Error) => {
+        if (!active) return;
+        setAuthError(`Could not restore Google sign-in: ${error.message}`);
+        loadLocalSession();
+        setReady(true);
+      },
+    );
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   const signIn = useCallback(async ({ email, password }: Credentials): Promise<AuthResult> => {
@@ -109,6 +173,7 @@ export function useAuth(): UseAuth {
     }
     saveSession(user.id);
     setCurrentUser(user);
+    setAuthError(null);
     return { ok: true };
   }, []);
 
@@ -129,19 +194,58 @@ export function useAuth(): UseAuth {
         country: country?.trim() || undefined,
         dob: dob?.trim() || undefined,
         phone: phone?.trim() || undefined,
+        authProvider: 'local',
         isDemo: false,
         onboarded: false,
       };
       saveUsers([...loadUsers(), user]);
       saveSession(user.id);
       setCurrentUser(user);
+      setAuthError(null);
       return { ok: true };
     },
     [],
   );
 
+  const signInWithGoogle = useCallback(async (localData?: FinanceData): Promise<AuthResult> => {
+    if (!firebaseConfigured) {
+      return {
+        ok: false,
+        error: 'Google sign-in is not configured yet. Add your Firebase web app settings to .env.local.',
+      };
+    }
+    setAuthError(null);
+    if (localData) {
+      try {
+        savePendingGoogleImport(localData);
+      } catch (error) {
+        return {
+          ok: false,
+          error: `Could not preserve this device's data for sync: ${messageForError(error)}`,
+        };
+      }
+    }
+
+    try {
+      await signInWithGooglePopup();
+      return { ok: true };
+    } catch (error) {
+      let message = messageForError(error);
+      if (localData) {
+        try {
+          clearPendingGoogleImport();
+        } catch {
+          message += ' The temporary local-data copy could not be cleared.';
+        }
+      }
+      return { ok: false, error: message };
+    }
+  }, []);
+
   const persistUser = useCallback((next: UserAccount) => {
-    saveUsers(loadUsers().map((u) => (u.id === next.id ? next : u)));
+    if (next.authProvider !== 'google') {
+      saveUsers(loadUsers().map((u) => (u.id === next.id ? next : u)));
+    }
     setCurrentUser(next);
   }, []);
 
@@ -150,29 +254,70 @@ export function useAuth(): UseAuth {
       if (!currentUser) return { ok: false, error: 'No profile is active.' };
       const trimmedName = name.trim();
       if (!trimmedName) return { ok: false, error: 'Enter your name.' };
-      persistUser({
+      const next = {
         ...currentUser,
         name: trimmedName,
         country: country?.trim() || undefined,
         dob: dob?.trim() || undefined,
         phone: phone?.trim() || undefined,
-      });
+      };
+      if (currentUser.authProvider === 'google') {
+        try {
+          await saveCloudUserProfile(currentUser.id, {
+            name: next.name,
+            country: next.country ?? '',
+            dob: next.dob ?? '',
+            phone: next.phone ?? '',
+          });
+        } catch (error) {
+          return { ok: false, error: messageForError(error) };
+        }
+      }
+      persistUser(next);
       return { ok: true };
     },
     [currentUser, persistUser],
   );
 
   const finishOnboarding = useCallback(async () => {
-    if (currentUser) persistUser({ ...currentUser, onboarded: true });
+    if (!currentUser) return;
+    if (currentUser.authProvider === 'google') {
+      try {
+        await saveCloudUserProfile(currentUser.id, { onboarded: true });
+      } catch (error) {
+        setAuthError(`Could not save onboarding status: ${messageForError(error)}`);
+        return;
+      }
+    }
+    persistUser({ ...currentUser, onboarded: true });
   }, [currentUser, persistUser]);
 
   const signOut = useCallback(async () => {
+    if (currentUser?.authProvider === 'google' && firebaseAuth) {
+      try {
+        await signOutFromFirebase();
+      } catch (error) {
+        setAuthError(`Could not sign out: ${messageForError(error)}`);
+        return;
+      }
+    }
     saveSession(null);
     setCurrentUser(null);
-  }, []);
+  }, [currentUser]);
 
   return useMemo(
-    () => ({ currentUser, ready, signUp, signIn, updateProfile, signOut, finishOnboarding }),
-    [currentUser, ready, signUp, signIn, updateProfile, signOut, finishOnboarding],
+    () => ({
+      currentUser,
+      ready,
+      authError,
+      firebaseConfigured,
+      signUp,
+      signIn,
+      signInWithGoogle,
+      updateProfile,
+      signOut,
+      finishOnboarding,
+    }),
+    [currentUser, ready, authError, signUp, signIn, signInWithGoogle, updateProfile, signOut, finishOnboarding],
   );
 }

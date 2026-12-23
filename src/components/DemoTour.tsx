@@ -46,13 +46,7 @@ const STEPS: TourStep[] = [
     tab: 'goals',
     target: 'goals',
     title: 'Budgets',
-    body: 'Set a monthly budget here so you always know where you stand.',
-  },
-  {
-    tab: 'target',
-    target: 'target',
-    title: 'Savings Vault',
-    body: 'Add a savings target to build toward, bit by bit.',
+    body: 'Set a monthly budget and build savings targets with a daily plan here.',
   },
   {
     tab: 'coach',

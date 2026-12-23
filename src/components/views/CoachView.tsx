@@ -1,23 +1,12 @@
-import type { FinanceStats, Transaction } from '../../types';
-import { SectionCard } from '../ui/SectionCard';
+import type { FinanceStats, SavingsTarget, Transaction } from '../../types';
 import { MoneyCoach } from '../MoneyCoach';
-import { Streak } from '../Streak';
 
 interface CoachViewProps {
   stats: FinanceStats;
   transactions: Transaction[];
+  targets: SavingsTarget[];
 }
 
-export function CoachView({ stats, transactions }: CoachViewProps): JSX.Element {
-  return (
-    <div className="flex flex-col gap-gutter-xl">
-      <SectionCard title="Money coach" icon="psychology">
-        <MoneyCoach transactions={transactions} />
-      </SectionCard>
-
-      <SectionCard title="Momentum" icon="trending_up">
-        <Streak days={stats.noSpendStreak} />
-      </SectionCard>
-    </div>
-  );
+export function CoachView({ stats, transactions, targets }: CoachViewProps): JSX.Element {
+  return <MoneyCoach stats={stats} transactions={transactions} targets={targets} />;
 }

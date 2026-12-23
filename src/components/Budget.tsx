@@ -16,19 +16,19 @@ const STATE_META: Record<BudgetState, { label: string; bar: string; chip: string
   {
     safe: {
       label: 'On track',
-      bar: 'bg-mint-sage',
+      bar: 'bg-light-primary',
       chip: 'bg-mint-sage text-ink-primary border-2 border-ink-primary',
       icon: 'check_circle',
     },
     warning: {
       label: 'Watch it',
-      bar: 'bg-ink-secondary',
+      bar: 'bg-warning',
       chip: 'bg-ink-secondary text-surface-paper border-2 border-ink-primary',
       icon: 'running_with_errors',
     },
     exceeded: {
       label: 'Over budget',
-      bar: 'comic-hatch',
+      bar: 'bg-light-error',
       chip: 'comic-hatch border-2 border-ink-primary',
       icon: 'warning',
     },

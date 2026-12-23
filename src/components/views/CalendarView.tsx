@@ -10,14 +10,16 @@ import { CATEGORY_COLORS, onCategory } from '../../utils/palette';
 import { transactionsOnDate } from '../../utils/stats';
 import { validatePromise, hasErrors } from '../../utils/validation';
 import { formatINR, formatLongDate, todayISO, currencySymbol } from '../../utils/format';
-import { isFutureISO } from '../../utils/calendar';
+import { buildMonthGrid, isFutureISO } from '../../utils/calendar';
+import { Streak } from '../Streak';
 
 /** Received and spent amounts are differentiated in the selected-day details. */
-const SPENT_RED = '#D92D20';
-const RECEIVED_BLACK = '#202734';
+const SPENT_RED = 'var(--chart-spent)';
+const RECEIVED_BLACK = 'var(--chart-received)';
 
 interface CalendarViewProps {
   transactions: Transaction[];
+  noSpendStreak: number;
   promiseResults: PromiseResult[];
   onSavePromise: (date: string, limit: number) => void;
   onDeletePromise: (id: string) => void;
@@ -25,6 +27,7 @@ interface CalendarViewProps {
 
 export function CalendarView({
   transactions,
+  noSpendStreak,
   promiseResults,
   onSavePromise,
   onDeletePromise,
@@ -46,8 +49,18 @@ export function CalendarView({
       if (existing) existing.promiseStatus = r.status;
       else map.set(r.promise.date, { hasActivity: false, promiseStatus: r.status });
     }
+    const spendDates = new Set(
+      transactions.filter((transaction) => transaction.type === 'out').map((transaction) => transaction.date),
+    );
+    const today = todayISO();
+    for (const cell of buildMonthGrid(month)) {
+      if (cell.iso > today) continue;
+      const existing = map.get(cell.iso) ?? { hasActivity: false };
+      existing.noSpend = spendDates.size > 0 && !spendDates.has(cell.iso);
+      map.set(cell.iso, existing);
+    }
     return map;
-  }, [transactions, promiseResults]);
+  }, [month, transactions, promiseResults]);
 
   const dayTxns = useMemo(
     () =>
@@ -62,6 +75,10 @@ export function CalendarView({
 
   return (
     <div className="flex flex-col gap-gutter-xl">
+      <SectionCard title="No-spend streak" icon="local_fire_department">
+        <Streak days={noSpendStreak} transactions={transactions} />
+      </SectionCard>
+
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-gutter-xl items-start">
       <SectionCard title="Calendar" icon="calendar_month">
         <Calendar

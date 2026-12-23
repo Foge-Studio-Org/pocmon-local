@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type { UserAccount } from '../../types';
+import type { Badge, FinanceData, UserAccount } from '../../types';
 import { COUNTRY_NAMES, currencyForCountry } from '../../utils/currency';
 import type { UseAuth } from '../../hooks/useAuth';
 import { SectionCard } from '../ui/SectionCard';
 import { Icon } from '../ui/Icon';
+import { Badges } from '../Badges';
 import { ageFromISO, currencySymbol, formatLongDate, todayISO } from '../../utils/format';
 
 interface ProfileViewProps {
   user: UserAccount;
   auth: UseAuth;
+  badges: Badge[];
+  financeData: FinanceData;
+  onPrivacy: () => void;
 }
 
 function accountKind(user: UserAccount): string {
@@ -18,7 +22,7 @@ function accountKind(user: UserAccount): string {
   return 'Local profile';
 }
 
-export function ProfileView({ user, auth }: ProfileViewProps): JSX.Element {
+export function ProfileView({ user, auth, badges, financeData, onPrivacy }: ProfileViewProps): JSX.Element {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user.name);
   const [country, setCountry] = useState(user.country ?? '');
@@ -26,6 +30,7 @@ export function ProfileView({ user, auth }: ProfileViewProps): JSX.Element {
   const [phone, setPhone] = useState(user.phone ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [connecting, setConnecting] = useState(false);
 
   // Once a date of birth is recorded it can't be changed.
   const dobLocked = Boolean(user.dob);
@@ -63,6 +68,14 @@ export function ProfileView({ user, auth }: ProfileViewProps): JSX.Element {
 
   const currency = country ? currencyForCountry(country) : null;
   const age = user.dob ? ageFromISO(user.dob) : null;
+
+  const connectGoogle = async (): Promise<void> => {
+    setConnecting(true);
+    setError(null);
+    const result = await auth.signInWithGoogle(financeData);
+    if (!result.ok) setError(result.error ?? 'Could not connect Google.');
+    setConnecting(false);
+  };
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -224,14 +237,65 @@ export function ProfileView({ user, auth }: ProfileViewProps): JSX.Element {
         )}
       </SectionCard>
 
-      <button
-        type="button"
-        onClick={() => auth.signOut()}
-        className="comic-btn press self-start bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
-      >
-        <Icon name="logout" className="text-title-md" />
-        Log out
-      </button>
+      <SectionCard title="Milestones & badges" icon="military_tech">
+        <Badges badges={badges} />
+      </SectionCard>
+
+      {user.authProvider !== 'google' && (
+        <SectionCard title="Sync across devices" icon="cloud_sync">
+          <div className="flex flex-col items-start gap-gutter-md">
+            <p className="font-body text-body-md text-ink-secondary">
+              Connect Google to keep your finance data available on your other devices.
+              Your local data will be imported automatically only if the cloud account is empty.
+            </p>
+            {error && (
+              <p role="alert" className="font-body text-body-sm text-ink-primary bg-mint-cream border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm">
+                {error}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => void connectGoogle()}
+              disabled={connecting || !auth.firebaseConfigured}
+              className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <Icon name="login" className="text-title-md" />
+              {connecting ? 'Connecting…' : 'Connect Google & sync'}
+            </button>
+            {!auth.firebaseConfigured && (
+              <p className="font-body text-body-sm text-ink-secondary">
+                Add your Firebase project settings to enable Google sync.
+              </p>
+            )}
+          </div>
+        </SectionCard>
+      )}
+
+      {user.authProvider === 'google' && (
+        <p className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
+          <Icon name="cloud_done" className="text-title-md" />
+          Google account connected
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-gutter-md">
+        <button
+          type="button"
+          onClick={onPrivacy}
+          className="comic-btn press self-start bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+        >
+          <Icon name="shield" className="text-title-md" />
+          Privacy
+        </button>
+        <button
+          type="button"
+          onClick={() => auth.signOut()}
+          className="comic-btn press self-start bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+        >
+          <Icon name="logout" className="text-title-md" />
+          Log out
+        </button>
+      </div>
     </div>
   );
 }
