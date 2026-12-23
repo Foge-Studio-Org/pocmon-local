@@ -76,7 +76,7 @@ export function googleAccount(user: User): UserAccount {
     email: user.email ?? '',
     authProvider: 'google',
     isDemo: false,
-    onboarded: true,
+    onboarded: false,
   };
 }
 
