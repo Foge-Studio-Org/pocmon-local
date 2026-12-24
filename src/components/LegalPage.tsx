@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { BrandLogo } from './BrandLogo';
 import { Icon } from './ui/Icon';
 
 type LegalKind = 'privacy' | 'terms';
@@ -25,11 +26,8 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
     <div className="min-h-screen bg-mint-cream text-ink-primary">
       <header className="sticky top-0 z-40 bg-mint-cream border-b-2 border-ink-primary">
         <div className={`${wrap} h-[72px] flex items-center gap-gutter-lg`}>
-          <button type="button" onClick={onBack} className="flex items-center gap-gutter-sm">
-            <span className="comic-badge w-9 h-9 bg-mint-sage text-ink-primary font-display text-title-md shadow-comic-sm -rotate-3">
-              P
-            </span>
-            <span className="font-display text-headline-sm lowercase tracking-[-0.03em]">Pocmon</span>
+          <button type="button" onClick={onBack} className="flex items-center">
+            <BrandLogo />
           </button>
           <button
             type="button"

@@ -424,6 +424,15 @@ select {
   overflow-x: clip;
 }
 
+.reserve-nav-logo {
+  display: block;
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  -webkit-mask: url("/pocmon.svg") center / contain no-repeat;
+  mask: url("/pocmon.svg") center / contain no-repeat;
+}
+
 .reserve-light-frame {
   background: #ffffff;
   color: #0a5cff;
@@ -720,4 +729,228 @@ select {
   background: #7ca8ff;
   color: #050507;
   border-color: #7ca8ff;
+}
+
+.landing-shell {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background: #ffffff;
+  color: #0a5cff;
+  font-family: "Space Grotesk", sans-serif;
+}
+
+.landing-atmosphere {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.landing-atmosphere .aura-orb-primary {
+  top: -5rem;
+  left: 55%;
+  width: min(42rem, 90vw);
+  height: min(42rem, 90vw);
+  opacity: 0.15;
+  filter: blur(30px);
+}
+
+.landing-atmosphere .aura-orb-tangent {
+  bottom: 8rem;
+  left: 16%;
+  width: 22rem;
+  height: 22rem;
+  opacity: 0.09;
+  filter: blur(28px);
+}
+
+.landing-site-header {
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(18px);
+}
+
+.brand-logo-mark {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #b5c4ff;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.brand-logo-mark img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.landing-link {
+  color: #003baf;
+  transition: color 140ms var(--ease-snap);
+}
+
+.landing-link:hover {
+  color: #0a5cff;
+}
+
+.landing-primary-button,
+.landing-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #0a5cff;
+  border-radius: 9999px;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.landing-primary-button {
+  background: #0a5cff;
+  color: #ffffff;
+}
+
+.landing-primary-button:hover {
+  background: #003baf;
+  border-color: #003baf;
+}
+
+.landing-secondary-button {
+  background: rgb(255 255 255 / 0.78);
+  color: #0a5cff;
+}
+
+.landing-secondary-button:hover {
+  background: #eff0ff;
+}
+
+.landing-coach-card,
+.landing-glass-card {
+  border: 1px solid rgb(181 196 255 / 0.72);
+  box-shadow: 0 12px 40px rgb(10 92 255 / 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.landing-coach-card {
+  color: #0a5cff;
+}
+
+.landing-glass-card {
+  border-radius: 24px;
+  background: rgb(255 255 255 / 0.76);
+}
+
+.landing-ready {
+  white-space: nowrap;
+}
+
+.landing-ready-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.landing-coach-prompt,
+.landing-coach-input {
+  color: #003baf;
+}
+
+.landing-coach-reply {
+  color: #0a5cff;
+}
+
+.landing-icon-badge {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #b5c4ff;
+  border-radius: 16px;
+  background: #eff0ff;
+  color: #0a5cff;
+}
+
+.landing-step-card {
+  min-height: 100%;
+  border: 1px solid rgb(181 196 255 / 0.72);
+  border-radius: 24px;
+  background: rgb(239 240 255 / 0.58);
+}
+
+.landing-step-number {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #0a5cff;
+  color: #ffffff;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.landing-cta-panel {
+  border-radius: 28px;
+  background: #0a5cff;
+  color: #ffffff;
+  box-shadow: 0 16px 48px rgb(10 92 255 / 0.16);
+}
+
+.landing-cta-panel h2 {
+  color: #ffffff;
+}
+
+.landing-cta-panel > p {
+  color: rgb(255 255 255 / 0.82);
+}
+
+.landing-cta-panel .landing-secondary-button {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #0a5cff;
+}
+
+.landing-cta-panel .landing-primary-button {
+  border-color: rgb(255 255 255 / 0.72);
+  background: transparent;
+  color: #ffffff;
+}
+
+.landing-cta-panel .landing-primary-button:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.landing-footer {
+  background: rgb(239 240 255 / 0.34);
+}
+
+@media (max-width: 639px) {
+  .landing-site-header > div {
+    gap: 12px;
+  }
+
+  .landing-site-header .brand-logo-mark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .landing-site-header .brand-logo-mark img {
+    width: 25px;
+    height: 25px;
+  }
+
+  .landing-coach-card {
+    padding: 20px;
+  }
 }

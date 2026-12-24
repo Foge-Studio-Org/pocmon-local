@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import type { UseAuth, AuthResult } from '../hooks/useAuth';
 import { COUNTRY_NAMES, currencyForCountry } from '../utils/currency';
 import { currencySymbol, todayISO } from '../utils/format';
+import { BrandLogo } from './BrandLogo';
 import { Icon } from './ui/Icon';
 
 interface AuthPageProps {
@@ -95,12 +96,7 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
           </button>
         )}
 
-        <div className="flex items-center gap-gutter-sm">
-          <span className="comic-badge w-9 h-9 bg-mint-sage text-ink-primary font-display text-title-md shadow-comic-sm">
-            P
-          </span>
-          <span className="font-display text-headline-sm lowercase tracking-[-0.03em]">Pocmon</span>
-        </div>
+        <BrandLogo />
 
         <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-display text-headline-md text-ink-primary">

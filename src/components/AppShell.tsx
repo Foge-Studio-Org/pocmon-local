@@ -379,11 +379,7 @@ function ReservePlusIcon({ dark }: { dark: boolean }): JSX.Element {
 
 function ReserveNavIcon({ icon, dark }: { icon: 'overview' | 'budget' | 'calendar' | 'coach'; dark: boolean }): JSX.Element {
   if (icon === 'overview') {
-    return (
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dark ? 1.9 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="4" y="4" width="16" height="16" rx="4" /><path d="M9 16V8h4.2a2.6 2.6 0 0 1 0 5.2H9" /><path d="M12.5 13.2 15.5 16" />
-      </svg>
-    );
+    return <span className="reserve-nav-logo" aria-hidden="true" />;
   }
   if (icon === 'budget') {
     return (
