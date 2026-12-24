@@ -2,17 +2,14 @@ import { useAuth } from './hooks/useAuth';
 import { Landing } from './components/Landing';
 import { AppShell } from './components/AppShell';
 import { CookieConsent } from './components/CookieConsent';
+import { LoadingScreen } from './components/LoadingScreen';
 
 export default function App(): JSX.Element {
   const auth = useAuth();
 
   // Avoid a flash before localStorage hydration completes.
   if (!auth.ready) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-light-surface text-ink-secondary">
-        <span className="font-display text-headline-sm lowercase tracking-[-0.03em]">loading Pocmon…</span>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   const user = auth.currentUser;

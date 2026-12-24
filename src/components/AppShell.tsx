@@ -5,14 +5,14 @@ import { useFinanceData } from '../hooks/useFinanceData';
 import { useFinanceStats } from '../hooks/useFinanceStats';
 import { LegalPage } from './LegalPage';
 import { currencyForCountry } from '../utils/currency';
-import { setActiveCurrency } from '../utils/format';
-import { Icon } from './ui/Icon';
+import { setActiveCurrency, formatINR } from '../utils/format';
 import { OverviewView } from './views/OverviewView';
 import { TransactionsView } from './views/TransactionsView';
 import { CalendarView } from './views/CalendarView';
 import { GoalsView } from './views/GoalsView';
 import { CoachView } from './views/CoachView';
 import { ProfileView } from './views/ProfileView';
+import { LoadingScreen } from './LoadingScreen';
 import { NotificationPrompt } from './NotificationPrompt';
 import { DemoTour } from './DemoTour';
 import { useSystemNotifications } from '../hooks/useSystemNotifications';
@@ -20,22 +20,7 @@ import { useSystemNotifications } from '../hooks/useSystemNotifications';
 type NavKey = 'overview' | 'transactions' | 'calendar' | 'goals' | 'coach' | 'profile';
 type Theme = 'light' | 'dark';
 
-interface NavItem {
-  key: NavKey;
-  label: string;
-  icon: string;
-}
-
-const NAV: NavItem[] = [
-  { key: 'overview', label: 'Overview', icon: 'space_dashboard' },
-  { key: 'transactions', label: 'Transactions', icon: 'receipt_long' },
-  { key: 'calendar', label: 'Calendar', icon: 'calendar_month' },
-  { key: 'goals', label: 'Budgets', icon: 'savings' },
-  { key: 'coach', label: 'Money Coach', icon: 'psychology' },
-];
-
-const PAGE_META: Record<NavKey, { title: string; subtitle: string }> = {
-  overview: { title: 'Overview', subtitle: 'Your money at a glance' },
+const PAGE_META: Record<Exclude<NavKey, 'overview'>, { title: string; subtitle: string }> = {
   transactions: { title: 'Transactions', subtitle: 'Log, edit and search your entries' },
   calendar: { title: 'Calendar', subtitle: 'Review past days and plan future promises' },
   goals: { title: 'Budgets', subtitle: 'Spending limits and daily savings plans' },
@@ -48,27 +33,6 @@ interface AppShellProps {
   auth: UseAuth;
   /** When set, a first-run interactive tour overlays the real app. */
   tour?: { onDone: () => void };
-}
-
-function profileSubtitle(user: UserAccount): string {
-  if (user.isDemo) return 'Demo account';
-  return user.email ? 'Signed in' : 'Local profile';
-}
-
-/** Lowercase comic wordmark: ink badge + Biski type. */
-function Wordmark({ size = 'md' }: { size?: 'md' | 'sm' }): JSX.Element {
-  const badge = size === 'md' ? 'w-9 h-9 text-title-md' : 'w-8 h-8 text-body-md';
-  const text = size === 'md' ? 'text-headline-sm' : 'text-headline-sm';
-  return (
-    <span className="flex items-center gap-gutter-sm">
-      <span className={`comic-badge ${badge} bg-ink-primary text-mint-cream font-display shrink-0`}>
-        P
-      </span>
-      <span className={`font-display ${text} lowercase tracking-[-0.03em] text-ink-primary`}>
-        Pocmon
-      </span>
-    </span>
-  );
 }
 
 export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
@@ -87,7 +51,6 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
     }
   });
   const [legalPage, setLegalPage] = useState<'privacy' | 'terms' | null>(null);
-  const meta = PAGE_META[active];
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -121,11 +84,7 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
   // Wait for the user's data to load from local storage before painting, so
   // cards don't flash empty then fill in.
   if (data.loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-light-surface text-ink-secondary">
-        <span className="font-display text-headline-sm lowercase tracking-[-0.03em]">loading your money…</span>
-      </div>
-    );
+    return <LoadingScreen theme={theme} />;
   }
 
   if (legalPage) {
@@ -190,6 +149,8 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
             user={user}
             auth={auth}
             badges={stats.badges}
+            theme={theme}
+            onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             financeData={{
               transactions: data.transactions,
               goal: data.goal,
@@ -212,226 +173,185 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
     }
   };
 
-  // Mobile dock: split the tabs around the raised quick-add button.
-  const leftTabs = NAV.slice(0, 3);
-  const rightTabs = NAV.slice(3);
+  const isDark = theme === 'dark';
+  const greeting = `HELLO ${user.name.trim().split(/\s+/)[0]?.toUpperCase() || 'VISHAL'}`;
+  const year = new Date().getFullYear();
+  const balance = formatINR(stats.currentBalance);
+  const pageMeta = active === 'overview' ? null : PAGE_META[active];
 
   return (
-    <div className="app-shell min-h-screen flex bg-light-surface text-ink-primary">
-      {/* Desktop sidebar — white comic panel */}
-      <aside className="hidden lg:flex w-60 shrink-0 min-h-screen sticky top-0 h-screen p-gutter-xl">
-        <div className="comic-card w-full h-full p-gutter-lg flex flex-col justify-between">
-          <div className="flex flex-col gap-gutter-xl">
-            <button
-              type="button"
-              onClick={() => setActive('overview')}
-              aria-label="Pocmon home — go to Overview"
-              className="press text-left self-start"
-            >
-              <Wordmark />
-            </button>
-
-            <nav aria-label="Primary" className="flex flex-col gap-gutter-sm">
-              {NAV.map((item) => {
-                const isActive = active === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    data-tour={item.key}
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => setActive(item.key)}
-                    className={`flex items-center gap-gutter-md px-gutter-lg py-gutter-md rounded-full text-left font-label text-label-lg press ${
-                      isActive
-                        ? 'bg-mint-sage text-ink-primary border-2 border-ink-primary shadow-comic-sm'
-                        : 'bg-transparent text-ink-secondary border-2 border-transparent shadow-none hover:bg-mint-cream'
-                    }`}
-                  >
-                    <Icon name={item.icon} className="text-headline-sm" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="flex flex-col gap-gutter-md pt-gutter-lg border-t-2 border-ink-primary">
-            <button
-              type="button"
-              data-tour="profile"
-              onClick={() => setActive('profile')}
-              aria-current={active === 'profile' ? 'page' : undefined}
-              aria-label="Profile"
-              className="press flex items-center gap-gutter-sm text-left rounded-full px-gutter-sm py-gutter-xs hover:bg-mint-cream"
-            >
-              <span className="comic-badge w-10 h-10 rounded-full bg-mint-sage text-ink-primary shrink-0 font-display text-title-md">
-                {user.name.charAt(0).toUpperCase()}
+    <div className={`min-h-screen ${isDark ? 'bg-dark-surface' : 'bg-light-surface'} reserve-frame-shell`}>
+      <main
+        className={`reserve-frame flex flex-col justify-between ${
+          isDark ? 'reserve-dark-frame' : 'reserve-light-frame'
+        }`}
+      >
+        {isDark ? (
+          <>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div className="inspo-corner-glow absolute -top-12 -right-12 w-72 h-72 rounded-full" />
+              <div className="inspo-halo-orb absolute left-1/2 -translate-x-1/2 top-28 w-80 h-80 rounded-full" />
+            </div>
+            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.05] mix-blend-screen z-20">
+              <filter id="reserve-inspo-grain">
+                <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
+                <feColorMatrix type="saturate" values="0" />
+              </filter>
+              <rect width="100%" height="100%" filter="url(#reserve-inspo-grain)" />
+            </svg>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-5 w-px bg-grid-hairline z-0" />
+          </>
+        ) : (
+          <>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div className="aura-orb-primary absolute left-1/2 -translate-x-1/2 top-24 w-80 h-80 rounded-full" />
+              <div className="aura-orb-tangent absolute left-1/2 -translate-x-1/2 bottom-16 w-40 h-40 rounded-full opacity-80" />
+            </div>
+            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.055] mix-blend-multiply z-20">
+              <filter id="reserve-film-grain">
+                <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
+                <feColorMatrix type="saturate" values="0" />
+              </filter>
+              <rect width="100%" height="100%" filter="url(#reserve-film-grain)" />
+            </svg>
+            <aside aria-label="Account metadata" className="pointer-events-none absolute right-gutter-md top-1/2 -translate-y-1/2 z-10">
+              <span className="vertical-marginalia font-mono text-mono-sm uppercase text-light-on-surface-variant opacity-80 tabular-nums">
+                DEC {year} | AUTO-SAVE
               </span>
-              <div className="flex flex-col min-w-0">
-                <span className="font-label text-label-lg truncate text-ink-primary">{user.name}</span>
-                <span className="font-label text-label-sm text-ink-secondary">{profileSubtitle(user)}</span>
+            </aside>
+          </>
+        )}
+
+        {active === 'overview' ? (
+          <header className={isDark ? 'relative z-10 flex flex-col gap-3 w-full pl-3' : 'relative z-10 flex flex-col items-start gap-gutter-xs pt-gutter-sm w-full'}>
+            {isDark ? (
+            <>
+              <div className="w-full flex items-center justify-between gap-3 min-h-[44px] border-b border-grid-hairline pb-3">
+                <p className="font-mono text-mono-sm font-bold uppercase text-dark-primary">{greeting}</p>
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-mono-sm font-medium text-dark-on-surface-variant tabular-nums">[ {year} ]</span>
+                  <button type="button" aria-label="Account" onClick={() => setActive('profile')} className="tap-target inline-flex items-center justify-center min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border border-dark-outline bg-dark-surface-variant/75 backdrop-blur-md text-dark-on-surface hover:border-dark-primary hover:text-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+                    <ReserveAccountIcon />
+                  </button>
+                </div>
               </div>
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main workspace */}
-      <div className="flex-1 min-w-0 flex flex-col max-w-[1280px] w-full mx-auto">
-        {/* Mobile compact top bar */}
-        <div className="lg:hidden sticky top-0 z-20 h-14 flex items-center justify-between px-page-margin-mobile bg-mint-cream border-b-2 border-ink-primary">
-          <button type="button" onClick={() => setActive('overview')} aria-label="Pocmon home">
-            <Wordmark size="sm" />
-          </button>
-          <div className="flex items-center gap-gutter-sm">
-            <ThemeToggle theme={theme} onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
-            <button
-              type="button"
-              data-tour="profile"
-              onClick={() => setActive('profile')}
-              aria-label="Profile"
-              className="press comic-badge rounded-full w-9 h-9 bg-mint-sage text-ink-primary shadow-comic-sm"
-            >
-              <Icon name="account_circle" className="text-title-md" />
-            </button>
-          </div>
-        </div>
-
-        <div className="px-page-margin-mobile lg:px-page-margin-web py-gutter-lg lg:py-gutter-2xl pb-28 lg:pb-gutter-2xl flex flex-col gap-gutter-xl">
-          <header className="flex flex-wrap items-center justify-between gap-gutter-lg">
-            <div className="flex flex-col gap-gutter-xs">
-              <h1 className="font-display text-headline-lg-mobile lg:text-headline-lg text-ink-primary">
-                {meta.title}
-              </h1>
-              <p className="font-body text-body-md text-ink-secondary">{meta.subtitle}</p>
-            </div>
-
-            {/* Top-right actions — desktop (mobile has them in the top bar) */}
-            <div className="hidden lg:flex items-center gap-gutter-md">
-              <ThemeToggle theme={theme} onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
-              <button
-                type="button"
-                data-tour="add"
-                onClick={() => setActive('transactions')}
-                className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-lg"
-              >
-                <Icon name="add" className="text-headline-sm" />
-                Log Expense
-              </button>
-            </div>
+              <div className="flex items-baseline justify-between gap-2 pt-1">
+                <h1 className="font-display text-display-lg-mobile text-dark-on-surface tracking-tight">Reserve</h1>
+                <p className="font-title text-title-md text-dark-on-surface-variant">Quietly compounding</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="w-full flex items-center justify-between">
+                <p className="font-mono text-mono-sm font-bold uppercase text-light-on-surface">{greeting}</p>
+                <button type="button" aria-label="Account" onClick={() => setActive('profile')} className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline bg-light-surface/65 backdrop-blur-md text-light-primary transition-colors duration-state-change ease-state-change hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <ReserveAccountIcon small />
+                </button>
+              </div>
+              <h1 className="font-display text-display-lg-mobile text-light-on-surface tracking-tight">Reserve</h1>
+              <p className="font-title text-title-md text-light-on-surface-variant">Quietly compounding</p>
+            </>
+            )}
           </header>
+        ) : null}
 
-          {user.authProvider === 'google' && (
-            <section
-              aria-live="polite"
-              className="comic-card flex flex-wrap items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md"
-            >
-              <p className="inline-flex items-center gap-gutter-sm font-body text-body-sm text-ink-secondary">
-                <Icon
-                  name={data.syncStatus === 'synced' ? 'cloud_done' : data.syncStatus === 'error' ? 'cloud_off' : 'cloud_sync'}
-                  className="text-title-md"
-                />
-                {data.syncStatus === 'loading' && 'Loading your cloud data…'}
-                {data.syncStatus === 'syncing' && 'Syncing your changes…'}
-                {data.syncStatus === 'synced' && 'Your finance data is synced to Google.'}
-                {data.syncStatus === 'error' && (data.syncError ?? 'Cloud sync needs attention.')}
-                {data.syncStatus === 'conflict' && 'Choose how to handle your existing cloud and local data.'}
-              </p>
-              {data.syncStatus === 'error' && (
+        <section
+          aria-label={active === 'overview' ? 'Savings balance' : undefined}
+          className={active === 'overview'
+            ? isDark
+              ? 'relative z-10 w-full pl-3 reserve-main-scroll'
+              : 'relative z-10 flex flex-col items-center text-center reserve-main-scroll'
+            : `relative z-10 w-full reserve-page-flow ${isDark ? 'pl-3' : ''}`}
+        >
+          {active === 'overview' ? (
+            isDark ? (
+              <div className="w-full rounded-xl border border-dark-outline bg-dark-surface-variant/80 backdrop-blur-md px-5 py-7 flex flex-col items-center text-center gap-3">
+                <div className="w-full flex items-center justify-between border-b border-grid-hairline pb-2.5">
+                  <span className="font-mono text-mono-sm font-medium uppercase text-dark-on-surface-variant tabular-nums">
+                    DEC {year}
+                  </span>
+                  <span className="font-mono text-mono-sm font-medium uppercase text-dark-on-surface-variant tabular-nums">AUTO-SAVE</span>
+                </div>
+                <p className="reserve-dark-headline font-headline font-bold text-dark-on-surface tabular-nums pt-1">{balance}</p>
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-dark-outline bg-dark-surface/70 px-3 py-1 text-dark-on-surface-variant">
+                  <svg className="w-3.5 h-3.5 shrink-0 text-dark-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M7 17L17 7" /><path d="M8 7h9v9" />
+                  </svg>
+                  <span className="font-mono text-mono-sm font-medium tabular-nums">+4.2% monthly pace</span>
+                </div>
+              </div>
+            ) : (
+              <div className="w-full rounded-xl border border-light-outline bg-light-surface/60 backdrop-blur-md px-gutter-lg py-gutter-lg flex flex-col items-center gap-gutter-xs">
+                <p className="font-headline text-headline-lg-mobile text-light-on-surface tabular-nums">{balance}</p>
+                <p className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+4.2% monthly pace</p>
+              </div>
+            )
+          ) : (
+            <div className={`w-full ${isDark ? 'reserve-dark-content' : 'reserve-light-content'}`}>
+              <header className="mb-gutter-xl flex items-start justify-between gap-gutter-md">
+                <div className="min-w-0">
+                  <h1 className={`font-display text-headline-lg-mobile ${isDark ? 'text-dark-on-surface' : 'text-light-on-surface'}`}>
+                    {pageMeta?.title}
+                  </h1>
+                  <p className={`font-body text-body-md ${isDark ? 'text-dark-on-surface-variant' : 'text-light-on-surface-variant'}`}>
+                    {pageMeta?.subtitle}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={data.retrySync}
-                  className="comic-btn press bg-surface-paper px-gutter-md py-gutter-sm text-label-md"
+                  aria-label="Account"
+                  onClick={() => setActive('profile')}
+                  className={`tap-target inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 ${
+                    isDark
+                      ? 'border-dark-outline bg-dark-surface-variant/75 text-dark-on-surface focus-visible:ring-dark-primary'
+                      : 'border-light-outline bg-light-surface/65 text-light-primary focus-visible:ring-light-primary'
+                  }`}
                 >
-                  Retry sync
+                  <ReserveAccountIcon />
                 </button>
-              )}
-            </section>
+              </header>
+              {renderView()}
+            </div>
           )}
+        </section>
 
-          <main>{renderView()}</main>
-        </div>
-      </div>
+        <footer className={`${isDark ? 'relative z-10 flex flex-col items-center gap-3 w-full pl-3' : 'relative z-10 flex flex-col items-center gap-gutter-md pb-gutter-xs w-full'}`}>
+          <nav aria-label="Primary navigation" className={isDark ? 'w-full rounded-full border border-dark-outline bg-dark-surface-variant/80 backdrop-blur-lg px-2 py-1.5' : 'w-full rounded-full border border-light-outline bg-light-surface/65 backdrop-blur-lg px-gutter-sm py-gutter-xs'}>
+            <ul className={isDark ? 'grid grid-cols-5 items-center justify-items-center gap-2' : 'grid grid-cols-5 items-center justify-items-center'}>
+              <ReserveNavButton dark={isDark} keyName="overview" label="Overview" active={active === 'overview'} onClick={() => setActive('overview')} icon="overview" />
+              <ReserveNavButton dark={isDark} keyName="goals" label="Budget" active={active === 'goals'} onClick={() => setActive('goals')} icon="budget" />
+              <li>
+                <button type="button" aria-label="Quick add" onClick={() => setActive('transactions')} className={isDark ? 'tap-target min-w-[44px] min-h-[44px] w-11 h-11 flex items-center justify-center rounded-full bg-dark-primary text-dark-on-primary hover:bg-cobalt-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary focus-visible:ring-offset-2' : 'w-10 h-10 flex items-center justify-center rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change ease-state-change hover:bg-cobalt-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2'}>
+                  <ReservePlusIcon dark={isDark} />
+                </button>
+              </li>
+              <ReserveNavButton dark={isDark} keyName="calendar" label="Calendar" active={active === 'calendar'} onClick={() => setActive('calendar')} icon="calendar" />
+              <ReserveNavButton dark={isDark} keyName="coach" label="Money Coach" active={active === 'coach'} onClick={() => setActive('coach')} icon="coach" />
+            </ul>
+          </nav>
+        </footer>
+      </main>
 
       {user.authProvider === 'google' && data.pendingImport && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink-primary/60 p-gutter-md">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="sync-conflict-title"
-            className="comic-card w-full max-w-lg p-gutter-xl"
-          >
-            <h2 id="sync-conflict-title" className="font-display text-headline-sm text-ink-primary">
-              Choose which data to keep
-            </h2>
+          <section role="dialog" aria-modal="true" aria-labelledby="sync-conflict-title" className="comic-card w-full max-w-lg p-gutter-xl">
+            <h2 id="sync-conflict-title" className="font-display text-headline-sm text-ink-primary">Choose which data to keep</h2>
             <p className="mt-gutter-sm font-body text-body-md text-ink-secondary">
-              This Google account already has finance data, and this device has{' '}
-              {data.pendingImport.transactions.length} local transactions. Merge both sets, or use only
-              the cloud data? Matching item IDs keep the cloud version.
+              This Google account already has finance data, and this device has {data.pendingImport.transactions.length} local transactions. Merge both sets, or use only the cloud data?
             </p>
-            {data.syncError && (
-              <p role="alert" className="mt-gutter-md font-body text-body-sm text-ink-primary">
-                {data.syncError}
-              </p>
-            )}
             <div className="mt-gutter-xl flex flex-wrap justify-end gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => void data.resolveSyncConflict('cloud')}
-                disabled={data.syncStatus === 'syncing'}
-                className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-md text-label-md"
-              >
-                Keep cloud data
-              </button>
-              <button
-                type="button"
-                onClick={() => void data.resolveSyncConflict('merge')}
-                disabled={data.syncStatus === 'syncing'}
-                className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-md"
-              >
-                Merge local data
-              </button>
+              <button type="button" onClick={() => void data.resolveSyncConflict('cloud')} disabled={data.syncStatus === 'syncing'} className="comic-btn press px-gutter-lg py-gutter-md text-label-md">Keep cloud data</button>
+              <button type="button" onClick={() => void data.resolveSyncConflict('merge')} disabled={data.syncStatus === 'syncing'} className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-md">Merge local data</button>
             </div>
           </section>
         </div>
       )}
 
-      {/* Mobile floating comic dock — 3 tabs · raised + · 3 tabs */}
-      <nav
-        aria-label="Primary"
-        className="lg:hidden fixed bottom-4 left-4 right-4 z-30 h-16 rounded-full bg-surface-paper border-2 border-ink-primary shadow-comic flex items-center justify-between px-gutter-sm"
-      >
-        <div className="flex items-center gap-gutter-xs flex-1 justify-around">
-          {leftTabs.map((item) => (
-            <DockTab key={item.key} item={item} active={active} onSelect={setActive} />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          data-tour="add"
-          onClick={() => setActive('transactions')}
-          aria-label="Quick add expense"
-          className="press comic-badge rounded-full w-12 h-12 -mt-8 bg-light-primary text-light-on-primary shadow-comic shrink-0 mx-gutter-xs"
-        >
-          <Icon name="add" className="text-headline-md" />
-        </button>
-
-        <div className="flex items-center gap-gutter-xs flex-1 justify-around">
-          {rightTabs.map((item) => (
-            <DockTab key={item.key} item={item} active={active} onSelect={setActive} />
-          ))}
-        </div>
-      </nav>
-
       {!tour && <NotificationPrompt permission={permission} onAllow={request} />}
       {tour && (
         <DemoTour
           onKeep={tour.onDone}
-          onReset={async () => {
-            await data.reset();
-            tour.onDone();
-          }}
+          onReset={async () => { await data.reset(); tour.onDone(); }}
           onNavigate={(k) => setActive(k as NavKey)}
           onLoadSample={data.loadSample}
         />
@@ -440,51 +360,75 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
   );
 }
 
-function DockTab({
-  item,
-  active,
-  onSelect,
-}: {
-  item: NavItem;
-  active: NavKey;
-  onSelect: (key: NavKey) => void;
-}): JSX.Element {
-  const isActive = active === item.key;
+function ReserveAccountIcon({ small = false }: { small?: boolean }): JSX.Element {
   return (
-    <button
-      type="button"
-      data-tour={item.key}
-      aria-current={isActive ? 'page' : undefined}
-      aria-label={item.label}
-      onClick={() => onSelect(item.key)}
-      className={`inline-flex items-center justify-center flex-1 min-w-0 h-11 rounded-full press ${
-        isActive
-          ? 'bg-mint-sage text-ink-primary border-2 border-ink-primary'
-          : 'text-ink-secondary'
-      }`}
-    >
-      <Icon name={item.icon} className="text-headline-sm" />
-    </button>
+    <svg className={small ? 'w-4 h-4' : 'w-5 h-5'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5.5 19.5c1.5-3.2 4-4.5 6.5-4.5s5 1.3 6.5 4.5" />
+    </svg>
   );
 }
 
-function ThemeToggle({
-  theme,
-  onToggle,
-}: {
-  theme: Theme;
-  onToggle: () => void;
-}): JSX.Element {
-  const nextTheme = theme === 'dark' ? 'light' : 'dark';
+function ReservePlusIcon({ dark }: { dark: boolean }): JSX.Element {
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={`Switch to ${nextTheme} mode`}
-      title={`Switch to ${nextTheme} mode`}
-      className="press inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline bg-light-surface text-light-primary"
-    >
-      <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} className="text-title-md" />
-    </button>
+    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dark ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 5v14" /><path d="M5 12h14" />
+    </svg>
+  );
+}
+
+function ReserveNavIcon({ icon, dark }: { icon: 'overview' | 'budget' | 'calendar' | 'coach'; dark: boolean }): JSX.Element {
+  if (icon === 'overview') {
+    return (
+      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dark ? 1.9 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="4" /><path d="M9 16V8h4.2a2.6 2.6 0 0 1 0 5.2H9" /><path d="M12.5 13.2 15.5 16" />
+      </svg>
+    );
+  }
+  if (icon === 'budget') {
+    return (
+      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dark ? 1.8 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="4" y="5" width="16" height="14" rx="2.5" /><path d="M8 15v-3" /><path d="M12 15V9" /><path d="M16 15v-5" />
+      </svg>
+    );
+  }
+  if (icon === 'calendar') {
+    return (
+      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dark ? 1.8 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M8.5 3.5v3" /><path d="M15.5 3.5v3" /><path d="M4 10h16" /><circle cx="12" cy="14.75" r="1.35" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3.5c1.3 4.2 4.3 7.2 8.5 8.5-4.2 1.3-7.2 4.3-8.5 8.5-1.3-4.2-4.3-7.2-8.5-8.5 4.2-1.3 7.2-4.3 8.5-8.5Z" />
+    </svg>
+  );
+}
+
+function ReserveNavButton({
+  dark,
+  keyName,
+  label,
+  active,
+  onClick,
+  icon,
+}: {
+  dark: boolean;
+  keyName: NavKey;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  icon: 'overview' | 'budget' | 'calendar' | 'coach';
+}): JSX.Element {
+  const className = dark
+    ? `tap-target nav-pill-btn min-w-[44px] min-h-[44px] w-11 h-11 flex items-center justify-center rounded-full ${active ? 'bg-dark-outline/80 text-dark-on-surface' : 'text-dark-on-surface-variant hover:text-dark-on-surface'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary`
+    : `nav-pill-btn w-10 h-10 flex items-center justify-center rounded-full ${active ? 'bg-light-surface-variant/85 text-light-primary' : 'text-light-on-surface-variant hover:text-light-primary'} transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary`;
+  return (
+    <li>
+      <button type="button" data-nav-item={keyName} aria-label={label} aria-current={active ? 'page' : undefined} onClick={onClick} className={className}>
+        <ReserveNavIcon icon={icon} dark={dark} />
+      </button>
+    </li>
   );
 }

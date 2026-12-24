@@ -14,6 +14,8 @@ interface ProfileViewProps {
   badges: Badge[];
   financeData: FinanceData;
   onPrivacy: () => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }
 
 function accountKind(user: UserAccount): string {
@@ -22,7 +24,7 @@ function accountKind(user: UserAccount): string {
   return 'Local profile';
 }
 
-export function ProfileView({ user, auth, badges, financeData, onPrivacy }: ProfileViewProps): JSX.Element {
+export function ProfileView({ user, auth, badges, financeData, onPrivacy, theme, onToggleTheme }: ProfileViewProps): JSX.Element {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user.name);
   const [country, setCountry] = useState(user.country ?? '');
@@ -95,6 +97,17 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy }: Prof
             </span>
           </div>
         </div>
+      </SectionCard>
+
+      <SectionCard title="Appearance" icon={theme === 'dark' ? 'light_mode' : 'dark_mode'}>
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
+        >
+          <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} className="text-title-md" />
+          Switch to {theme === 'dark' ? 'light' : 'dark'} mode
+        </button>
       </SectionCard>
 
       <SectionCard title="Edit details" icon="manage_accounts">
