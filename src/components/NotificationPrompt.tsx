@@ -50,15 +50,15 @@ export function NotificationPrompt({ permission, onAllow }: NotificationPromptPr
     <div
       role="dialog"
       aria-label="Turn on notifications"
-      className="fixed inset-x-4 bottom-4 z-[70] mx-auto w-auto max-w-xl comic-card p-gutter-lg flex flex-col sm:flex-row items-start sm:items-center gap-gutter-md"
+      className="fixed inset-x-4 bottom-4 z-[70] mx-auto w-auto max-w-xl comic-card shadow-comic-lg p-gutter-lg flex flex-col sm:flex-row items-start sm:items-center gap-gutter-md"
     >
       <span className="comic-badge w-10 h-10 bg-mint-sage text-ink-primary shrink-0">
-        <Icon name="notifications_active" className="text-title-md" />
+        <Icon name="bell" className="text-title-md" />
       </span>
       <div className="flex-1 flex flex-col gap-gutter-xs">
         <span className="font-display text-label-lg text-ink-primary">Turn on notifications?</span>
         <p className="font-body text-body-sm text-ink-secondary text-pretty">
-          Get alerts on your device for your transactions, promises, streaks and savings targets.
+          Pocmon can confirm new entries and tell you when a no-spend streak grows or you near a spending limit.
         </p>
       </div>
       <div className="flex items-center gap-gutter-sm shrink-0 self-stretch sm:self-auto">
@@ -74,7 +74,7 @@ export function NotificationPrompt({ permission, onAllow }: NotificationPromptPr
           onClick={allow}
           className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-md min-h-[44px]"
         >
-          <Icon name="notifications_active" className="text-title-md" />
+          <Icon name="bell" className="text-title-md" />
           Allow
         </button>
       </div>

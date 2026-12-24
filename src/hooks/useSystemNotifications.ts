@@ -69,10 +69,22 @@ async function pushSystemNotification(title: string, body: string, tag: string):
  * Fire a system notification for a discrete app event (a transaction, a new
  * target, a broken promise, a streak). Safe to call from anywhere: it is a
  * no-op until the user has granted permission. Every message is prefixed with
- * the app name so it's clear where it came from.
+ * the app name so it's clear where it came from. Other people can see these on
+ * a lock screen, so never put amounts, categories or notes in them.
  */
 export function notify(title: string, message: string, tag?: string): void {
-  void pushSystemNotification(`Pocmon · ${title}`, message, tag ?? `walt-${Date.now()}`);
+  void pushSystemNotification(`Pocmon: ${title}`, message, tag ?? `walt-${Date.now()}`);
+}
+
+/** Close every open Pocmon notification, so none are left behind after logging out. */
+export async function closeNotifications(): Promise<void> {
+  if (!BROWSER_SUPPORTS) return;
+  try {
+    const reg = await getRegistration();
+    for (const notification of (await reg?.getNotifications()) ?? []) notification.close();
+  } catch {
+    /* The browser cannot list them, so there is nothing to close. */
+  }
 }
 
 /** Warm up the service worker so the first notification isn't delayed. */
@@ -84,9 +96,10 @@ export function warmUpNotifications(): void {
  * Permission state for system / mobile notifications, plus a request() to ask
  * for it from a click. Any alerts passed in are auto-fired to the notification
  * centre when they newly appear (deduped), so state-derived events like a
- * broken promise or a new streak reach the device on their own.
+ * broken promise or a new streak reach the device on their own. Pass `ready` once
+ * the entries have loaded, so alerts that already apply are not taken for new.
  */
-export function useSystemNotifications(alerts: SmartAlert[] = []): UseSystemNotifications {
+export function useSystemNotifications(alerts: SmartAlert[], ready: boolean): UseSystemNotifications {
   const [permission, setPermission] = useState<NotifyPermission>(currentPermission);
   const shownRef = useRef<Set<string>>(new Set());
   const seededRef = useRef(false);
@@ -97,7 +110,7 @@ export function useSystemNotifications(alerts: SmartAlert[] = []): UseSystemNoti
       const key = `${alert.id}:${alert.title}:${alert.message}`;
       if (!force && shownRef.current.has(key)) continue;
       shownRef.current.add(key);
-      void pushSystemNotification(`Pocmon · ${alert.title}`, alert.message, alert.id);
+      void pushSystemNotification(`Pocmon: ${alert.title}`, 'Open Pocmon to see the details.', alert.id);
     }
   }, []);
 
@@ -109,7 +122,7 @@ export function useSystemNotifications(alerts: SmartAlert[] = []): UseSystemNoti
   // When granted, auto-fire genuinely new alerts. On the first granted render,
   // seed the current alerts as "already shown" so a page load isn't a burst.
   useEffect(() => {
-    if (permission !== 'granted') return;
+    if (permission !== 'granted' || !ready) return;
     if (!seededRef.current) {
       seededRef.current = true;
       for (const alert of alerts) {
@@ -118,7 +131,7 @@ export function useSystemNotifications(alerts: SmartAlert[] = []): UseSystemNoti
       return;
     }
     fire(alerts, false);
-  }, [alerts, permission, fire]);
+  }, [alerts, permission, ready, fire]);
 
   const request = useCallback(async (): Promise<void> => {
     if (!BROWSER_SUPPORTS) return;
@@ -128,7 +141,7 @@ export function useSystemNotifications(alerts: SmartAlert[] = []): UseSystemNoti
       if (result === 'granted') {
         // Confirm it works, and seed so existing alerts don't all re-fire.
         seededRef.current = true;
-        notify('Notifications on', "You'll get alerts for your money here.", 'walt-welcome');
+        notify('Notifications on', "Pocmon alerts will appear here.", 'walt-welcome');
         for (const alert of alerts) {
           shownRef.current.add(`${alert.id}:${alert.title}:${alert.message}`);
         }

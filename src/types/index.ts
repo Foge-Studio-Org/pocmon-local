@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────────────────────────────────
-// walt — core domain types
+// Pocmon: core domain types
 // All entities are strictly typed. No `any` is used anywhere in the codebase.
 // ──────────────────────────────────────────────────────────────────────────
 
@@ -7,18 +7,20 @@ export interface UserAccount {
   id: string;
   name: string;
   email: string;
-  /** Lightweight non-cryptographic hash. Omitted for the demo user. */
+  /** Salted PBKDF2 hash, see utils/hash.ts. Google accounts have none. */
   passwordHash?: string;
   /** Optional country (collected at sign-up). */
   country?: string;
-  /** Optional date of birth, ISO YYYY-MM-DD (collected at sign-up). */
+  /** Optional date of birth, ISO YYYY-MM-DD (added in Profile). */
   dob?: string;
-  /** Optional phone number (collected at sign-up, editable in Profile). */
+  /** Optional phone number (added in Profile). */
   phone?: string;
+  /** Day the account was made, ISO YYYY-MM-DD. Older email accounts have none. */
+  joined?: string;
   /** Local account or Google-authenticated Firebase account. */
   authProvider?: 'local' | 'google';
   isDemo: boolean;
-  /** False until the user has finished the first-run demo tour. */
+  /** False until the user has finished the welcome for new accounts. */
   onboarded: boolean;
 }
 

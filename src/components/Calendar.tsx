@@ -51,21 +51,21 @@ export function Calendar({
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      <div className="flex items-center justify-between gap-gutter-md">
-        <h3 className="font-display text-headline-sm text-ink-primary">{formatMonthYear(month)}</h3>
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <h3 className="font-display text-title-md sm:text-headline-sm text-ink-primary whitespace-nowrap">{formatMonthYear(month)}</h3>
         <div className="flex items-center gap-gutter-xs">
           <button
             type="button"
             aria-label="Previous month"
             onClick={() => onMonthChange(addMonths(month, -1))}
-            className="press comic-badge rounded-full w-9 h-9 bg-surface-paper text-ink-primary shadow-comic-sm"
+            className="comic-btn press w-10 h-10"
           >
             <Icon name="chevron_left" className="text-title-md" />
           </button>
           <button
             type="button"
             onClick={goToday}
-            className="comic-btn press bg-surface-paper px-gutter-md py-gutter-xs text-label-md"
+            className="comic-btn press px-gutter-md h-10 text-label-md"
           >
             Today
           </button>
@@ -73,7 +73,7 @@ export function Calendar({
             type="button"
             aria-label="Next month"
             onClick={() => onMonthChange(addMonths(month, 1))}
-            className="press comic-badge rounded-full w-9 h-9 bg-surface-paper text-ink-primary shadow-comic-sm"
+            className="comic-btn press w-10 h-10"
           >
             <Icon name="chevron_right" className="text-title-md" />
           </button>
@@ -101,7 +101,7 @@ export function Calendar({
             ? FILL_CLASS[fill]
             : cell.inCurrentMonth
               ? 'text-ink-primary hover:bg-mint-cream'
-              : 'text-ink-secondary/40 hover:bg-mint-cream/60';
+              : 'text-ink-secondary/90 hover:bg-mint-cream/60';
 
           // Today / selected get an ink ring; selected adds an offset so it
           // reads as the stronger of the two.
@@ -127,11 +127,11 @@ export function Calendar({
       </div>
 
       <div className="flex flex-wrap items-center gap-gutter-md font-body text-body-sm text-ink-secondary">
-        <LegendSwatch className="bg-light-primary border border-light-primary" label="No spend" />
-        <LegendSwatch className="bg-light-surface-container border border-light-outline" label="Activity logged" />
-        <LegendSwatch className="bg-surface-paper border-2 border-dashed border-ink-secondary" label="Promise pending" />
-        <LegendSwatch className="promise-kept border" label="Promise kept" />
-        <LegendSwatch className="bg-light-error border border-light-error" label="Promise broken" />
+        <LegendSwatch className="bg-light-primary border border-light-primary" label="No spending" />
+        <LegendSwatch className="bg-light-surface-container border border-light-outline" label="Entries" />
+        <LegendSwatch className="bg-surface-paper border-2 border-dashed border-ink-secondary" label="Limit set" />
+        <LegendSwatch className="promise-kept border" label="Within limit" />
+        <LegendSwatch className="bg-light-error border border-light-error" label="Over limit" />
       </div>
     </div>
   );

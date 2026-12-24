@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { Icon } from './ui/Icon';
 
 /**
- * An interactive first-run tour. Instead of seeding sample data, it switches the
+ * An interactive tour, offered at the end of the welcome. Instead of seeding sample data, it switches the
  * real app to each section (so the background page matches the step), rings the
  * relevant control and invites the user to add their own entry — the forms
  * underneath stay live, so whatever they type is really saved. At the end they
@@ -21,49 +21,49 @@ interface TourStep {
 const STEPS: TourStep[] = [
   {
     tab: 'overview',
-    title: 'Welcome to Pocmon 👋',
-    body: "A quick tour of each section — add your own data as we go, or tap \u201cUse sample data\u201d to explore a ready-made ledger.",
+    title: 'A look around',
+    body: 'A short tour of each section. You can add your own entries as you go.',
   },
   {
     tab: 'overview',
     target: 'overview',
     title: 'Overview',
-    body: 'Your money at a glance. Set a savings goal on this page to see it come alive.',
+    body: 'Your current balance, and a calendar of the days you spent nothing.',
   },
   {
     tab: 'transactions',
     target: 'add',
     title: 'Transactions',
-    body: 'Log money in or out here. Go on — add your first entry!',
+    body: 'Record what you receive and what you spend. You can add your first entry now.',
   },
   {
     tab: 'calendar',
     target: 'calendar',
     title: 'Calendar',
-    body: 'See spending by day. Tap a day and set a spending promise to your future self.',
+    body: 'See what you spent on any day, or choose a future day and set a limit for it.',
   },
   {
     tab: 'goals',
     target: 'goals',
     title: 'Budgets',
-    body: 'Set a monthly budget and build savings targets with a daily plan here.',
+    body: 'Set a monthly limit, and see how much to put aside each day for the things you want.',
   },
   {
     tab: 'coach',
     target: 'coach',
     title: 'Money Coach',
-    body: 'Personalised tips based on how you actually spend.',
+    body: 'Ask about your spending, budget or savings. Answers come from your own entries.',
   },
   {
     tab: 'profile',
     target: 'profile',
     title: 'Your profile',
-    body: 'Your account details and settings live here.',
+    body: 'Your details, badges, dark mode and Google sync.',
   },
   {
     tab: 'overview',
-    title: "That's the tour! 🎉",
-    body: 'Keep the entries you just added, or start fresh with an empty account — your call.',
+    title: "That's the tour",
+    body: 'You can change or delete any entry later from Transactions.',
   },
 ];
 
@@ -86,9 +86,11 @@ function findTarget(key: string): HTMLElement | null {
 
 interface DemoTourProps {
   onKeep: () => void;
-  onReset: () => void;
+  /** Left out when the account had entries before the tour, so the tour cannot delete them. */
+  onReset?: () => void;
   onNavigate: (tab: string) => void;
-  onLoadSample: () => void;
+  /** Left out when there are entries that the sample would replace. */
+  onLoadSample?: () => void;
 }
 
 export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTourProps): JSX.Element {
@@ -176,8 +178,8 @@ export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTour
             left: spot.rect.left - 6,
             width: spot.rect.width + 12,
             height: spot.rect.height + 12,
-            outline: '3px solid #B7D894',
-            boxShadow: '0 0 0 3px rgba(32,39,52,1), 0 0 24px 6px rgba(183,216,148,0.9)',
+            outline: '3px solid #ffb938',
+            boxShadow: '0 0 0 9999px rgb(10 27 69 / 0.35)',
           }}
         />
       ) : (
@@ -185,7 +187,7 @@ export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTour
       )}
 
       <div
-        className="fixed w-[300px] max-w-[calc(100vw-2rem)] comic-card bg-surface-paper p-gutter-lg flex flex-col gap-gutter-md pointer-events-auto"
+        className="fixed w-[300px] max-w-[calc(100vw-2rem)] comic-card shadow-comic-lg p-gutter-lg flex flex-col gap-gutter-md pointer-events-auto"
         style={cardStyle}
       >
         {arrow && (
@@ -210,37 +212,39 @@ export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTour
 
         {last ? (
           <div className="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
-            <button
-              type="button"
-              onClick={onReset}
-              className="press font-label text-label-lg px-gutter-md py-gutter-xs text-ink-secondary hover:text-ink-primary"
-            >
-              Start fresh
-            </button>
+            {onReset && (
+              <button
+                type="button"
+                onClick={onReset}
+                className="press font-label text-label-lg px-gutter-md py-gutter-xs text-ink-secondary hover:text-ink-primary"
+              >
+                Clear entries
+              </button>
+            )}
             <button
               type="button"
               onClick={onKeep}
               className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
             >
-              Keep my data
+              {onReset ? 'Keep entries' : 'Finish'}
             </button>
           </div>
         ) : (
           <div className="flex items-center justify-between pt-gutter-xs">
-            <span className="font-label text-label-sm text-ink-secondary">
-              {i + 1} / {STEPS.length}
+            <span className="font-label text-label-sm text-ink-secondary whitespace-nowrap">
+              {i + 1} of {STEPS.length}
             </span>
             <div className="flex items-center gap-gutter-sm">
-              {i === 0 && (
+              {i === 0 && onLoadSample && (
                 <button
                   type="button"
                   onClick={() => {
                     onLoadSample();
                     advance();
                   }}
-                  className="press font-label text-label-lg px-gutter-md py-gutter-xs text-ink-secondary hover:text-ink-primary"
+                  className="press font-label text-label-lg whitespace-nowrap px-gutter-xs py-gutter-xs text-ink-secondary hover:text-ink-primary"
                 >
-                  Use sample data
+                  Sample data
                 </button>
               )}
               {i > 0 && (

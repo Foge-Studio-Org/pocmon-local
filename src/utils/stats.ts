@@ -189,29 +189,31 @@ export function computeBudgetStatus(
 }
 
 /**
- * Consecutive days (ending today) with zero "Money Out" transactions.
- * If today has spending, the streak is 0.
+ * For each day from the first "Money Out" up to today, how many consecutive
+ * days have passed without spending. A day with spending is 0.
  */
-export function noSpendStreak(transactions: readonly Transaction[], now: Date = new Date()): number {
-  const spendDates = new Set<string>();
-  for (const t of transactions) {
-    if (t.type === 'out') spendDates.add(t.date);
-  }
-  if (spendDates.size === 0) return 0;
+export function noSpendRuns(
+  transactions: readonly Transaction[],
+  now: Date = new Date(),
+): Map<string, number> {
+  const spendDates = new Set(transactions.filter((t) => t.type === 'out').map((t) => t.date));
+  const runs = new Map<string, number>();
+  const cursor = parseISODate([...spendDates].sort()[0] ?? '');
+  if (!cursor) return runs;
 
-  let streak = 0;
-  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  // Cap the look-back to a year to stay bounded.
-  for (let i = 0; i < 366; i += 1) {
-    const y = cursor.getFullYear();
-    const m = String(cursor.getMonth() + 1).padStart(2, '0');
-    const day = String(cursor.getDate()).padStart(2, '0');
-    const iso = `${y}-${m}-${day}`;
-    if (spendDates.has(iso)) break;
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
+  const today = toISODate(now);
+  let run = 0;
+  for (let iso = toISODate(cursor); iso <= today; iso = toISODate(cursor)) {
+    run = spendDates.has(iso) ? 0 : run + 1;
+    runs.set(iso, run);
+    cursor.setDate(cursor.getDate() + 1);
   }
-  return streak;
+  return runs;
+}
+
+/** Consecutive days without spending, ending today. 0 if today has spending. */
+export function noSpendStreak(transactions: readonly Transaction[], now: Date = new Date()): number {
+  return noSpendRuns(transactions, now).get(toISODate(now)) ?? 0;
 }
 
 /** All transactions logged on a specific ISO date. */

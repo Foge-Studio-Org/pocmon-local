@@ -9,23 +9,22 @@ import type {
   TransactionDraft,
   UserAccount,
 } from '../types';
+import { OPENING_ID } from '../utils/badges';
 import { createId } from '../utils/id';
 import { buildDemoFinanceData } from '../data/demo';
-import { clearFinanceData } from '../utils/storage';
 import { notify } from './useSystemNotifications';
-import { formatDate, formatINR } from '../utils/format';
+import { EMPTY_DATA, applyChanges, hasFinanceData, mergeFinanceData, same } from '../utils/merge';
 import {
+  clearAccountData,
   clearPendingGoogleImport,
   loadFinanceData,
   loadPendingGoogleImport,
+  loadUnsyncedBase,
   saveFinanceData,
+  saveUnsyncedBase,
+  watchFinanceData,
 } from '../utils/storage';
-import {
-  hasFinanceData,
-  loadCloudFinanceData,
-  mergeFinanceData,
-  saveCloudFinanceData,
-} from '../utils/firebase';
+import { AccountDeletedError, syncCloudFinanceData } from '../utils/firebase';
 
 /** Form payload for creating/updating a savings target. */
 export interface TargetDraft {
@@ -36,15 +35,19 @@ export interface TargetDraft {
 
 export interface UseFinanceData {
   loading: boolean;
-  syncStatus: 'local' | 'loading' | 'syncing' | 'synced' | 'conflict' | 'error';
-  syncError: string | null;
+  /** What to tell the user when their latest change is not saved everywhere it should be. */
+  saveProblem: string | null;
+  retrySave: () => Promise<void>;
+  /** Give changes that are still uploading a few seconds to finish. */
+  finishSaving: () => Promise<void>;
   pendingImport: FinanceData | null;
-  resolveSyncConflict: (choice: 'merge' | 'cloud') => Promise<void>;
-  retrySync: () => void;
+  resolveSyncConflict: (choice: 'merge' | 'cloud') => void;
   transactions: Transaction[];
   goal: SavingsGoal | null;
   budget: BudgetSettings | null;
   addTransaction: (draft: TransactionDraft) => void;
+  /** Record the money someone already has when they join. It does not count towards badges. */
+  addOpeningMoney: (draft: TransactionDraft) => void;
   updateTransaction: (id: string, draft: TransactionDraft) => void;
   deleteTransaction: (id: string) => void;
   restoreTransaction: (transaction: Transaction) => void;
@@ -57,11 +60,9 @@ export interface UseFinanceData {
   promises: PlanPromise[];
   savePromise: (date: string, limit: number) => void;
   deletePromise: (id: string) => void;
-  reset: () => Promise<void>;
-  loadSample: () => Promise<void>;
+  reset: () => void;
+  loadSample: () => void;
 }
-
-const EMPTY: FinanceData = { transactions: [], goal: null, budget: null, promises: [], targets: [] };
 
 function draftToTransaction(draft: TransactionDraft, base?: Transaction): Transaction {
   return {
@@ -76,169 +77,139 @@ function draftToTransaction(draft: TransactionDraft, base?: Transaction): Transa
 }
 
 /**
- * Owns all persisted finance state for one user, backed by the browser's
- * localStorage. Every mutation updates local state and writes through to
- * storage so data survives reloads. Must be mounted per-user.
+ * Owns one user's entries and plans. Every change is saved in this browser and, for a
+ * Google account, uploaded. Must be mounted per user.
  */
 export function useFinanceData(user: UserAccount): UseFinanceData {
-  const [data, setData] = useState<FinanceData>(EMPTY);
+  const isGoogle = user.authProvider === 'google';
+  const [data, setData] = useState<FinanceData>(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
-  const [syncStatus, setSyncStatus] = useState<UseFinanceData['syncStatus']>(
-    user.authProvider === 'google' ? 'loading' : 'local',
-  );
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const [notStored, setNotStored] = useState(false);
+  const [notUploaded, setNotUploaded] = useState(false);
   const [pendingImport, setPendingImport] = useState<FinanceData | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
   const dataRef = useRef(data);
-  const pendingImportRef = useRef(pendingImport);
-  const cloudWritableRef = useRef(false);
-  const userIdRef = useRef(user.id);
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const revisionRef = useRef(0);
-  dataRef.current = data;
-  pendingImportRef.current = pendingImport;
-  userIdRef.current = user.id;
+  // The newest cloud copy seen here. Whatever differs from it in `dataRef` is not uploaded yet.
+  const cloudRef = useRef<FinanceData>(EMPTY_DATA);
+  const mountedRef = useRef(false);
+  const queueRef = useRef<Promise<boolean>>(Promise.resolve(true));
+
+  const show = useCallback((next: FinanceData): void => {
+    dataRef.current = next;
+    setData(next);
+  }, []);
+
+  /** Show `next` and save it in this browser. Returns whether the browser kept it. */
+  const store = useCallback(
+    (next: FinanceData): boolean => {
+      show(next);
+      const stored = saveFinanceData(user.id, next);
+      // Only after the entries: a newer cloud copy beside older entries would look like deletions.
+      if (isGoogle && stored) saveUnsyncedBase(user.id, same(next, cloudRef.current) ? null : cloudRef.current);
+      setNotStored(!stored);
+      return stored;
+    },
+    [isGoogle, show, user.id],
+  );
+
+  /**
+   * Upload the changes made here on top of the newest cloud copy, one upload at a time.
+   * Returns whether it worked.
+   */
+  const sync = useCallback((): Promise<boolean> => {
+    queueRef.current = queueRef.current.then(async () => {
+      if (!mountedRef.current) return false;
+      const local = dataRef.current;
+      const base = cloudRef.current;
+      try {
+        const saved = await syncCloudFinanceData(user.id, (cloud) =>
+          cloud ? applyChanges(base, local, cloud) : local,
+        );
+        if (!mountedRef.current) return false;
+        cloudRef.current = saved;
+        // Keep what was changed during the upload. That change has its own upload in the queue.
+        store(applyChanges(local, dataRef.current, saved));
+        setNotUploaded(false);
+        return true;
+      } catch (error) {
+        // The cloud had entries and now has none, so the account was deleted on another device.
+        if (error instanceof AccountDeletedError && hasFinanceData(base)) clearAccountData(user.id);
+        else if (mountedRef.current) setNotUploaded(true);
+        return false;
+      }
+    });
+    return queueRef.current;
+  }, [store, user.id]);
+
+  /** Apply one change made by the user. Returns whether the browser kept it. */
+  const commit = useCallback(
+    (next: FinanceData): boolean => {
+      const stored = store(next);
+      if (isGoogle) void sync();
+      return stored;
+    },
+    [isGoogle, store, sync],
+  );
+
+  const retrySave = useCallback(async (): Promise<void> => {
+    store(dataRef.current);
+    // Wait for the cloud copy, so an import never replaces or joins entries unasked.
+    if (!isGoogle || !(await sync())) return;
+    const held = loadPendingGoogleImport(user.id);
+    if (!held || !hasFinanceData(held)) return;
+    if (hasFinanceData(dataRef.current)) setPendingImport(held);
+    else if (commit(held)) clearPendingGoogleImport();
+  }, [commit, isGoogle, store, sync, user.id]);
 
   useEffect(() => {
     let active = true;
-    cloudWritableRef.current = false;
-    setLoading(true);
-    setSyncError(null);
-    setPendingImport(null);
-    const localData = loadFinanceData(user.id);
-    if (user.authProvider !== 'google') {
-      dataRef.current = localData;
-      setData(localData);
-      setSyncStatus('local');
+    mountedRef.current = true;
+    const readStored = (): void => {
+      const stored = loadFinanceData(user.id);
+      cloudRef.current = loadUnsyncedBase(user.id) ?? stored;
+      show(stored);
+    };
+    readStored();
+    const stopWatching = watchFinanceData(user.id, readStored);
+    const onOnline = (): void => void retrySave();
+    if (isGoogle) {
+      if (hasFinanceData(dataRef.current)) setLoading(false);
+      void retrySave().then(() => active && setLoading(false));
+      window.addEventListener('online', onOnline);
+    } else {
       setLoading(false);
-      return () => {
-        active = false;
-      };
     }
-
-    setSyncStatus('loading');
-    void (async () => {
-      try {
-        const [cloudData, localImport] = await Promise.all([
-          loadCloudFinanceData(user.id),
-          Promise.resolve(loadPendingGoogleImport()),
-        ]);
-        if (!active) return;
-        const cloudHasData = cloudData !== null && hasFinanceData(cloudData);
-        const localCandidate = localImport ??
-          (retryCount > 0 && hasFinanceData(localData) ? localData : null);
-        if (cloudHasData && localCandidate && hasFinanceData(localCandidate)) {
-          dataRef.current = cloudData;
-          setData(cloudData);
-          setPendingImport(localCandidate);
-          setSyncStatus('conflict');
-        } else {
-          const initialData = cloudHasData ? cloudData : localCandidate ?? localData;
-          dataRef.current = initialData;
-          setData(initialData);
-          setSyncStatus('synced');
-          cloudWritableRef.current = true;
-          saveFinanceData(user.id, initialData);
-          if (localImport) clearPendingGoogleImport();
-          await saveCloudFinanceData(user.id, initialData);
-        }
-      } catch (error) {
-        if (!active) return;
-        dataRef.current = localData;
-        setData(localData);
-        setSyncStatus('error');
-        setSyncError(
-          `Cloud sync could not be loaded. Your local data is still available. ${
-            error instanceof Error ? error.message : 'Unknown error.'
-          }`,
-        );
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
     return () => {
       active = false;
+      mountedRef.current = false;
+      stopWatching();
+      window.removeEventListener('online', onOnline);
     };
-  }, [user.id, user.authProvider, retryCount]);
-
-  const persistCloud = useCallback(
-    (next: FinanceData) => {
-      if (user.authProvider !== 'google' || !cloudWritableRef.current) return;
-      const revision = ++revisionRef.current;
-      setSyncStatus('syncing');
-      setSyncError(null);
-      saveQueueRef.current = saveQueueRef.current
-        .catch(() => undefined)
-        .then(() => saveCloudFinanceData(user.id, next))
-        .then(() => {
-          if (userIdRef.current === user.id && revision === revisionRef.current) {
-            setSyncStatus('synced');
-          }
-        })
-        .catch((error: unknown) => {
-          if (userIdRef.current === user.id && revision === revisionRef.current) {
-            setSyncStatus('error');
-            setSyncError(
-              `Cloud sync failed. Your changes are saved on this device. ${
-                error instanceof Error ? error.message : 'Unknown error.'
-              }`,
-            );
-          }
-        });
-    },
-    [user.id, user.authProvider],
-  );
-
-  // Update local state first, then serialize cloud writes to preserve ordering.
-  const commit = useCallback(
-    (next: FinanceData) => {
-      dataRef.current = next;
-      setData(next);
-      saveFinanceData(user.id, next);
-      persistCloud(next);
-    },
-    [persistCloud, user.id],
-  );
+  }, [isGoogle, retrySave, show, user.id]);
 
   const resolveSyncConflict = useCallback(
-    async (choice: 'merge' | 'cloud') => {
-      const localImport = pendingImportRef.current;
-      const resolved = choice === 'merge' && localImport
-        ? mergeFinanceData(dataRef.current, localImport)
-        : dataRef.current;
-      dataRef.current = resolved;
-      setData(resolved);
-      setSyncStatus('syncing');
-      setSyncError(null);
-      try {
-        saveFinanceData(user.id, resolved);
-        await saveCloudFinanceData(user.id, resolved);
+    (choice: 'merge' | 'cloud'): void => {
+      if (!pendingImport) return;
+      if (choice === 'cloud' || commit(mergeFinanceData(dataRef.current, pendingImport))) {
         clearPendingGoogleImport();
-        cloudWritableRef.current = true;
-        setPendingImport(null);
-        setSyncStatus('synced');
-      } catch (error) {
-        setSyncStatus('error');
-        setSyncError(
-          `Could not finish the data import. The local copy is preserved. ${
-            error instanceof Error ? error.message : 'Unknown error.'
-          }`,
-        );
-        setPendingImport(localImport);
       }
+      setPendingImport(null);
     },
-    [user.id],
+    [commit, pendingImport],
   );
 
   const addTransaction = useCallback(
     (draft: TransactionDraft) => {
       const t = draftToTransaction(draft);
       commit({ ...dataRef.current, transactions: [t, ...dataRef.current.transactions] });
-      if (draft.type === 'out') {
-        notify('Money spent', `You spent ${formatINR(t.amount)} on ${draft.category}.`, `txn-${t.id}`);
-      } else {
-        notify('Money received', `You received ${formatINR(t.amount)} (${draft.category}).`, `txn-${t.id}`);
-      }
+      notify(draft.type === 'out' ? 'Money spent' : 'Money received', 'Your entry was saved.', `txn-${t.id}`);
+    },
+    [commit],
+  );
+
+  const addOpeningMoney = useCallback(
+    (draft: TransactionDraft) => {
+      const t = { ...draftToTransaction(draft), id: createId(OPENING_ID) };
+      commit({ ...dataRef.current, transactions: [t, ...dataRef.current.transactions] });
     },
     [commit],
   );
@@ -294,11 +265,7 @@ export function useFinanceData(user: UserAccount): UseFinanceData {
         createdAt: Date.now(),
       };
       commit({ ...dataRef.current, targets: [...dataRef.current.targets, target] });
-      notify(
-        'New savings target',
-        `${target.label} — ${formatINR(target.amount)} by ${formatDate(target.targetDate)}.`,
-        `target-${target.id}`,
-      );
+      notify('New savings target', 'Your target was saved.', `target-${target.id}`);
     },
     [commit],
   );
@@ -347,40 +314,41 @@ export function useFinanceData(user: UserAccount): UseFinanceData {
     [commit],
   );
 
-  const reset = useCallback(async () => {
-    if (user.authProvider === 'google') {
-      commit(EMPTY);
-      return;
-    }
-    dataRef.current = EMPTY;
-    setData(EMPTY);
-    clearFinanceData(user.id);
-  }, [commit, user.authProvider, user.id]);
+  const reset = useCallback(() => {
+    commit(EMPTY_DATA);
+  }, [commit]);
 
-  const loadSample = useCallback(async () => {
+  const loadSample = useCallback(() => {
     commit(buildDemoFinanceData());
   }, [commit]);
 
-  const retrySync = useCallback(() => {
-    if (user.authProvider !== 'google') return;
-    if (cloudWritableRef.current) {
-      persistCloud(dataRef.current);
-    } else {
-      setRetryCount((count) => count + 1);
-    }
-  }, [persistCloud, user.authProvider]);
+  const finishSaving = useCallback(async (): Promise<void> => {
+    if (!isGoogle || same(dataRef.current, cloudRef.current)) return;
+    await Promise.race([sync(), new Promise((resolve) => setTimeout(resolve, 5000))]);
+  }, [isGoogle, sync]);
+
+  let saveProblem: string | null = null;
+  if (notUploaded) {
+    saveProblem = notStored
+      ? 'Pocmon could not save your latest changes in your Google account or in this browser. Keep this page open and try again.'
+      : 'Pocmon could not sync with your Google account. Your newest entries may be missing here, and changes are saved only in this browser for now.';
+  } else if (notStored && !isGoogle) {
+    saveProblem =
+      'This browser did not save your latest changes, because its storage is full or blocked. Download your data from Profile before you close this page.';
+  }
 
   return {
     loading,
-    syncStatus,
-    syncError,
+    saveProblem,
+    retrySave,
+    finishSaving,
     pendingImport,
     resolveSyncConflict,
-    retrySync,
     transactions: data.transactions,
     goal: data.goal,
     budget: data.budget,
     addTransaction,
+    addOpeningMoney,
     updateTransaction,
     deleteTransaction,
     restoreTransaction,

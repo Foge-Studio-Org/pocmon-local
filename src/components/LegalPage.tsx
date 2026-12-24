@@ -11,8 +11,8 @@ interface LegalPageProps {
   onNavigate: (page: LegalKind) => void;
 }
 
-/** In-app Privacy Policy / Terms & Conditions pages. Content mirrors the
- *  standalone Pocmon-site legal pages. Templates, not legal advice. */
+/** In-app Privacy Policy / Terms & Conditions pages. The policy describes what
+ *  the code stores and sends: update it whenever that changes. */
 export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Element {
   const isPrivacy = page === 'privacy';
   const wrap = 'mx-auto max-w-3xl px-page-margin-mobile lg:px-page-margin-web';
@@ -24,7 +24,7 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
 
   return (
     <div className="min-h-screen bg-mint-cream text-ink-primary">
-      <header className="sticky top-0 z-40 bg-mint-cream border-b-2 border-ink-primary">
+      <header className="sticky top-0 z-40 bg-mint-cream border-b border-ink-primary">
         <div className={`${wrap} h-[72px] flex items-center gap-gutter-lg`}>
           <button type="button" onClick={onBack} className="flex items-center">
             <BrandLogo />
@@ -35,7 +35,7 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
             className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-sm text-label-md ml-auto min-h-[44px]"
           >
             <Icon name="arrow_back" className="text-title-md" />
-            Back to home
+            Back
           </button>
         </div>
       </header>
@@ -45,15 +45,10 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
           <h1 className="font-display text-display-lg-mobile lg:text-display-lg">
             {isPrivacy ? 'Privacy Policy' : 'Terms & Conditions'}
           </h1>
-          <p className="font-mono text-label-sm uppercase tracking-[0.04em] text-ink-secondary mt-gutter-xs">
-            Last updated: 19 December 2026
+          <p className="font-body text-body-sm text-ink-secondary mt-gutter-sm">
+            Last updated: 24 December 2026
           </p>
         </div>
-
-        <p className="comic-card bg-surface-paper p-gutter-lg font-body text-body-sm">
-          This is a plain-language template for a learning prototype, not legal advice. Have a
-          professional review it before you rely on it in production.
-        </p>
 
         {isPrivacy ? <PrivacyBody /> : <TermsBody onNavigate={onNavigate} />}
 
@@ -81,79 +76,188 @@ function Section({ title, children }: { title: string; children: ReactNode }): J
   );
 }
 
-const pClass = 'font-body text-body-md text-ink-primary';
-const ulClass = 'font-body text-body-md text-ink-primary list-disc pl-5 flex flex-col gap-gutter-xs';
+const pClass = 'font-body text-body-md text-ink-primary max-w-[68ch]';
+const ulClass = 'font-body text-body-md text-ink-primary list-disc pl-5 flex flex-col gap-gutter-xs max-w-[68ch]';
 const mailClass = 'font-bold underline';
+
+/** Each account type keeps data in a different place, so they are shown side by side. */
+const ACCOUNTS = [
+  {
+    title: 'Email account',
+    rows: [
+      ['Where it is kept', 'In this browser, on this device. It is not sent to Foge Studio.'],
+      ['Account details', 'Name, email, country and the day you joined, plus any date of birth and phone number you add.'],
+      [
+        'Password',
+        'Only a one-way hash is kept, not the password itself. It does not stop other people who use this browser from reading your entries. Choose a password you do not use anywhere else.',
+      ],
+      ['If you lose the device', 'Your entries are lost. There is no copy we can restore.'],
+    ],
+  },
+  {
+    title: 'Google account',
+    rows: [
+      ['Where it is kept', 'In Google Firebase, with a copy in each browser where you sign in.'],
+      [
+        'Account details',
+        'Name, email, account ID and the address of your profile photo from Google, plus any country, date of birth and phone number you add.',
+      ],
+      ['Password', 'Google handles sign-in. Pocmon never receives your Google password.'],
+      [
+        'Sign-in records',
+        'When you created the account and last signed in, your IP address, and your browser type.',
+      ],
+      ['If you lose the device', 'Sign in on another device to see your entries again.'],
+    ],
+  },
+] as const;
 
 function PrivacyBody(): JSX.Element {
   return (
     <>
-      <Section title="1. The short version">
-        <p className={pClass}>
-          Pocmon is a money tracker for students. Your financial entries are yours. We collect as little
-          as possible, we don't sell your data, and we tell you plainly what we store and why.
-        </p>
+      <p className={pClass}>
+        Pocmon is a money tracker for students, made by Foge Studio. This policy explains what Pocmon
+        stores, where it is kept, and how to have it removed. Pocmon does not connect to your bank, show
+        advertising or sell your data.
+      </p>
+
+      <Section title="1. Where your data is kept">
+        <p className={pClass}>This depends on how you sign in.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg mt-gutter-sm">
+          {ACCOUNTS.map((account) => (
+            <div key={account.title} className="rounded-lg border border-light-outline p-gutter-lg">
+              <h3 className="font-display text-title-md">{account.title}</h3>
+              <dl className="mt-gutter-md flex flex-col gap-gutter-md font-body text-body-sm">
+                {account.rows.map(([term, detail]) => (
+                  <div key={term}>
+                    <dt className="text-ink-secondary">{term}</dt>
+                    <dd className="text-ink-primary">{detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
       </Section>
-      <Section title="2. What we store">
+
+      <Section title="2. What you enter">
         <ul className={ulClass}>
           <li>
-            <b>Your account details</b> — name, email, country, and date of birth, used to set up your
-            profile and show the right currency.
+            <b>Entries:</b> the amount, date, category and note for money you receive or spend.
           </li>
           <li>
-            <b>Your finance data</b> — the transactions, goals, budgets and targets you enter. In this
-            prototype this is kept on your own device (in your browser's local storage), not on our
-            servers.
+            <b>Plans:</b> your monthly budget, savings targets and day limits.
           </li>
           <li>
-            <b>Basic device info</b> — the browser type and settings needed to make the app work and fix
-            bugs.
+            <b>Settings:</b> light or dark mode, whether you have answered the storage and
+            notification messages, and which badges you have been shown.
+          </li>
+        </ul>
+        <p className={pClass}>
+          Notes are free text. Please do not put card numbers, account numbers or passwords in them.
+        </p>
+      </Section>
+
+      <Section title="3. How it is used">
+        <ul className={ulClass}>
+          <li>Your entries and plans are used to work out your balance, budget, streak, badges and savings targets.</li>
+          <li>
+            Your country sets the currency you see. Date of birth and phone number are optional, and are
+            only shown on your own profile.
+          </li>
+          <li>Your email identifies your account when you sign in.</li>
+          <li>
+            Money Coach calculates its answers inside your browser. Your questions are not sent to an AI
+            service, and the conversation is not saved.
           </li>
         </ul>
       </Section>
-      <Section title="3. What we don't do">
+
+      <Section title="4. Who else is involved">
         <ul className={ulClass}>
-          <li>We don't sell or rent your personal data to anyone.</li>
-          <li>We don't share your spending with advertisers.</li>
-          <li>We don't ask for bank logins, card numbers or account numbers.</li>
+          <li>
+            <b>Google Firebase</b> signs in Google accounts and stores their data. Google may process it
+            outside your country. To sign you in safely, it also records your IP address and browser type.
+            Google says it keeps those IP addresses for a few weeks, and removes other sign-in details
+            within 180 days of the account being deleted. Foge Studio manages the Firebase project and has
+            administrator access to the data in it.
+          </li>
+          <li>
+            <b>Our hosting provider</b> receives your IP address and browser type when it delivers the app
+            to your browser.
+          </li>
         </ul>
-      </Section>
-      <Section title="4. How we use your data">
         <p className={pClass}>
-          We use what you enter only to run the features you asked for: showing your balance, tracking
-          goals, generating coaching tips, and awarding streaks and badges. Coaching tips are generated
-          from your own numbers to help you, not to profile you.
+          Google describes how it handles data in the{' '}
+          <a
+            href="https://policies.google.com/privacy"
+            target="_blank"
+            rel="noreferrer"
+            className={mailClass}
+          >
+            Google Privacy Policy
+          </a>
+          . Pocmon has no advertising or analytics trackers.
         </p>
       </Section>
-      <Section title="5. Children and families">
+
+      <Section title="5. Browser storage and notifications">
         <p className={pClass}>
-          Pocmon is designed for students and, where accounts are set up by a parent or school, a guardian
-          manages them. If you believe a child's data was entered without the right consent, contact us
-          and we'll remove it.
+          Pocmon uses your browser's storage to keep you signed in and to hold your entries and settings.
+          It is needed for the app to work and is not used to follow you on other sites.
+        </p>
+        <p className={pClass}>
+          Notifications are optional and are created on your device. They do not show amounts or
+          categories, and logging out clears them. You can turn them off in your browser or phone settings.
         </p>
       </Section>
-      <Section title="6. Your choices">
+
+      <Section title="6. Keeping and deleting your data">
         <ul className={ulClass}>
-          <li>You can view and edit your profile and finance data at any time inside the app.</li>
-          <li>You can clear your data by signing out and clearing the app's storage in your browser.</li>
-          <li>You can ask us to delete your account and associated data.</li>
+          <li>
+            <b>Deleting your account:</b> open Profile and choose Delete account. This removes your profile
+            and entries from this browser and, for a Google account, from the cloud. It cannot be undone.
+            If you connected a Google account from an email account, each has its own copy, so delete both.
+          </li>
+          <li>
+            <b>Logging out of an email account</b> does not delete anything. Your entries stay in the
+            browser. Some browsers, such as Safari, can remove them if you do not open Pocmon for a week or
+            more, so download a copy from Profile now and then.
+          </li>
+          <li>
+            <b>Logging out of a Google account</b> removes the copy in that browser, unless it has changes
+            that are not in the cloud yet. If you did not log out of another browser, clear this site's
+            data there.
+          </li>
+          <li>
+            <b>If you cannot sign in to your Google account,</b> email us and we will check the request and
+            delete the data.
+          </li>
         </ul>
+        <p className={pClass}>Google account data is kept until you delete the account or ask us to.</p>
       </Section>
-      <Section title="7. Cookies & local storage">
+
+      <Section title="7. Your rights">
         <p className={pClass}>
-          Pocmon uses your browser's local storage to keep your finance data on your device. We ask for
-          consent to any non-essential cookies before setting them.
+          You can see, change and delete your data in the app, and download a copy from Profile. Date of
+          birth cannot be edited once it is set, so email us if it is wrong on a Google account. Depending
+          on where you live, you may also have the right to withdraw consent, or complain to your data
+          protection authority.
         </p>
       </Section>
-      <Section title="8. Changes to this policy">
+
+      <Section title="8. Students under 18">
         <p className={pClass}>
-          If we change how we handle your data, we'll update this page and the "last updated" date above.
-          Significant changes will be flagged in the app.
+          If you are under 18, ask a parent or guardian to read this policy and agree before you create an
+          account. The sign-up form asks you to confirm this. If a child has used a Google account with
+          Pocmon without that agreement, a parent or guardian can email us to have the data deleted.
         </p>
       </Section>
-      <Section title="9. Contact">
+
+      <Section title="9. Changes and contact">
         <p className={pClass}>
-          Questions about your privacy? Email{' '}
+          When the way Pocmon handles data changes, we will update this page and the date at the top. For
+          questions or requests, email Foge Studio at{' '}
           <a href="mailto:fogestudio.in@gmail.com" className={mailClass}>
             fogestudio.in@gmail.com
           </a>
@@ -176,9 +280,9 @@ function TermsBody({ onNavigate }: { onNavigate: (page: LegalKind) => void }): J
       </Section>
       <Section title="2. What Pocmon is">
         <p className={pClass}>
-          Pocmon is a tool to help students track spending, set savings goals, and build money habits. It
-          is for guidance and education only. <b>Pocmon is not a bank, a payment service, or a licensed
-          financial adviser</b>, and its coaching tips are not professional financial advice.
+          Pocmon helps students record spending, set a monthly budget and plan savings. It is for
+          guidance and education only. <b>Pocmon is not a bank, a payment service, or a licensed
+          financial adviser</b>, and answers from Money Coach are not professional financial advice.
         </p>
       </Section>
       <Section title="3. Your account">
@@ -206,7 +310,7 @@ function TermsBody({ onNavigate }: { onNavigate: (page: LegalKind) => void }): J
       <Section title="6. Availability">
         <p className={pClass}>
           We work to keep Pocmon running, but we can't promise it will always be available or error-free.
-          Features may change or be removed as the app evolves.
+          Features may change or be removed.
         </p>
       </Section>
       <Section title="7. Limitation of liability">
@@ -218,14 +322,13 @@ function TermsBody({ onNavigate }: { onNavigate: (page: LegalKind) => void }): J
       </Section>
       <Section title="8. Ending your use">
         <p className={pClass}>
-          You can stop using Pocmon and delete your account at any time. We may suspend accounts that break
+          You can stop using Pocmon at any time. The Privacy Policy explains how to delete your data. We may suspend accounts that break
           these terms.
         </p>
       </Section>
       <Section title="9. Changes">
         <p className={pClass}>
-          We may update these terms as Pocmon grows. We'll change the "last updated" date and flag
-          significant changes in the app. Continuing to use Pocmon means you accept the updated terms.
+          We may update these terms and will change the date at the top when we do. Continuing to use Pocmon means you accept the updated terms.
         </p>
       </Section>
       <Section title="10. Contact">

@@ -7,19 +7,17 @@ import type { DayMarker } from '../Calendar';
 import { Icon } from '../ui/Icon';
 import { EmptyState } from '../TransactionHistory';
 import { CATEGORY_COLORS, onCategory } from '../../utils/palette';
-import { transactionsOnDate } from '../../utils/stats';
+import { noSpendRuns, transactionsOnDate } from '../../utils/stats';
 import { validatePromise, hasErrors } from '../../utils/validation';
 import { formatINR, formatLongDate, todayISO, currencySymbol } from '../../utils/format';
 import { buildMonthGrid, isFutureISO } from '../../utils/calendar';
-import { Streak } from '../Streak';
 
 /** Received and spent amounts are differentiated in the selected-day details. */
 const SPENT_RED = 'var(--chart-spent)';
-const RECEIVED_BLACK = 'var(--chart-received)';
+const RECEIVED_BLUE = 'var(--chart-received)';
 
 interface CalendarViewProps {
   transactions: Transaction[];
-  noSpendStreak: number;
   promiseResults: PromiseResult[];
   onSavePromise: (date: string, limit: number) => void;
   onDeletePromise: (id: string) => void;
@@ -27,7 +25,6 @@ interface CalendarViewProps {
 
 export function CalendarView({
   transactions,
-  noSpendStreak,
   promiseResults,
   onSavePromise,
   onDeletePromise,
@@ -49,14 +46,12 @@ export function CalendarView({
       if (existing) existing.promiseStatus = r.status;
       else map.set(r.promise.date, { hasActivity: false, promiseStatus: r.status });
     }
-    const spendDates = new Set(
-      transactions.filter((transaction) => transaction.type === 'out').map((transaction) => transaction.date),
-    );
+    const runs = noSpendRuns(transactions);
     const today = todayISO();
     for (const cell of buildMonthGrid(month)) {
       if (cell.iso > today) continue;
       const existing = map.get(cell.iso) ?? { hasActivity: false };
-      existing.noSpend = spendDates.size > 0 && !spendDates.has(cell.iso);
+      existing.noSpend = (runs.get(cell.iso) ?? 0) > 0;
       map.set(cell.iso, existing);
     }
     return map;
@@ -75,12 +70,8 @@ export function CalendarView({
 
   return (
     <div className="flex flex-col gap-gutter-xl">
-      <SectionCard title="No-spend streak" icon="local_fire_department">
-        <Streak days={noSpendStreak} transactions={transactions} />
-      </SectionCard>
-
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-gutter-xl items-start">
-      <SectionCard title="Calendar" icon="calendar_month">
+      <SectionCard title="Calendar" icon="calendar">
         <Calendar
           month={month}
           selectedIso={selectedIso}
@@ -90,7 +81,7 @@ export function CalendarView({
         />
       </SectionCard>
 
-      <SectionCard title={formatLongDate(selectedIso)} icon={isFuture ? 'event_upcoming' : 'history'}>
+      <SectionCard title={formatLongDate(selectedIso)} icon={isFuture ? 'calendar' : 'history'}>
         {isFuture ? (
           <PromiseEditor
             key={selectedIso}
@@ -140,13 +131,13 @@ function PromiseEditor({ selectedIso, result, onSave, onDelete }: PromiseEditorP
     <div className="flex flex-col gap-gutter-lg">
       <div className="flex items-start gap-gutter-md rounded-lg bg-mint-sage border-2 border-ink-primary shadow-comic-sm p-gutter-lg">
         <span className="comic-badge w-10 h-10 bg-ink-primary text-mint-cream shrink-0">
-          <Icon name="handshake" className="text-title-md" />
+          <Icon name="promise" className="text-title-md" />
         </span>
         <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-lg text-light-on-surface">Make a keep-up promise</span>
+          <span className="font-label text-label-lg text-light-on-surface">Set a limit for this day</span>
           <span className="font-body text-body-md text-light-on-surface-variant text-pretty">
-            Plan a spending limit for this day. Keep it and you earn the Promise keeper badge — go
-            over and you'll get a gentle nudge.
+            Decide now how much you can spend. Once the day has passed, Pocmon shows whether you
+            stayed within it.
           </span>
         </div>
       </div>
@@ -154,7 +145,7 @@ function PromiseEditor({ selectedIso, result, onSave, onDelete }: PromiseEditorP
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
         <label className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-md text-light-on-surface-variant">
-            I'll spend at most ({currencySymbol()})
+            Spending limit ({currencySymbol()})
           </span>
           <div className="comic-input-wrap flex items-center rounded-md bg-surface-paper border-2 border-ink-primary shadow-comic-sm focus-within:bg-mint-cream focus-within:shadow-comic transition-all duration-state-change">
             <span className="pl-gutter-lg font-mono font-bold text-title-md text-ink-primary">{currencySymbol()}</span>
@@ -185,7 +176,7 @@ function PromiseEditor({ selectedIso, result, onSave, onDelete }: PromiseEditorP
             className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
           >
             <Icon name="check" className="text-title-md" />
-            {result ? 'Update promise' : 'Make promise'}
+            {result ? 'Update limit' : 'Set limit'}
           </button>
           {result && (
             <button
@@ -202,7 +193,7 @@ function PromiseEditor({ selectedIso, result, onSave, onDelete }: PromiseEditorP
         {justSaved && (
           <p className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-success">
             <Icon name="check_circle" className="text-title-md" />
-            Promise saved. We'll check in after this day.
+            Limit saved.
           </p>
         )}
       </form>
@@ -231,15 +222,15 @@ function DayDetail({ dayTxns, dayIn, dayOut, result }: DayDetailProps): JSX.Elem
           }`}
         >
           <span className="comic-badge rounded-full w-10 h-10 bg-surface-paper text-ink-primary shrink-0">
-            <Icon name={result.status === 'kept' ? 'verified' : 'heart_broken'} className="text-title-md" />
+            <Icon name={result.status === 'kept' ? 'check_circle' : 'warning'} className="text-title-md" />
           </span>
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-lg">
-              {result.status === 'kept' ? 'Promise kept 🎉' : 'Promise broken'}
+              {result.status === 'kept' ? 'Within your limit' : 'Over your limit'}
             </span>
             <span className="font-body text-body-md text-pretty">
-              Planned under {formatINR(result.promise.limit)} · spent {formatINR(result.actualSpent)}
-              {result.status === 'kept' ? ' — badge earned.' : '.'}
+              Limit {formatINR(result.promise.limit)}, spent {formatINR(result.actualSpent)}
+              {'.'}
             </span>
           </div>
         </div>
@@ -247,15 +238,13 @@ function DayDetail({ dayTxns, dayIn, dayOut, result }: DayDetailProps): JSX.Elem
 
       <div className="grid grid-cols-2 gap-gutter-md">
         <div className="rounded-lg bg-mint-sage border-2 border-ink-primary shadow-comic-sm p-gutter-lg flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-md uppercase tracking-wide text-ink-primary opacity-90">Received</span>
-          {/* Received money reads black. */}
+          <span className="font-label text-label-md text-ink-primary opacity-90">Received</span>
           <span className="font-mono font-bold text-headline-sm tabular-nums text-ink-primary">
             {formatINR(dayIn)}
           </span>
         </div>
         <div className="rounded-lg bg-surface-paper border-2 border-ink-primary shadow-comic-sm p-gutter-lg flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-md uppercase tracking-wide text-ink-secondary opacity-90">Spent</span>
-          {/* Spent money reads red. */}
+          <span className="font-label text-label-md text-ink-secondary opacity-90">Spent</span>
           <span className="font-mono font-bold text-headline-sm tabular-nums" style={{ color: SPENT_RED }}>
             {formatINR(dayOut)}
           </span>
@@ -264,9 +253,9 @@ function DayDetail({ dayTxns, dayIn, dayOut, result }: DayDetailProps): JSX.Elem
 
       {dayTxns.length === 0 ? (
         <EmptyState
-          icon="event_available"
-          title="Nothing logged"
-          message="No money came in or went out on this day."
+          icon="calendar"
+          title="No entries"
+          message="Nothing was received or spent on this day."
         />
       ) : (
         <>
@@ -292,7 +281,7 @@ function DayDetail({ dayTxns, dayIn, dayOut, result }: DayDetailProps): JSX.Elem
                     <Icon name={incoming ? 'south_west' : 'north_east'} className="text-title-md" />
                   </span>
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="font-display text-title-md text-ink-primary truncate">
+                    <span className="font-display text-title-md text-ink-primary break-words">
                       {t.note && t.note.length > 0 ? t.note : t.category}
                     </span>
                     <span className="font-mono text-label-sm text-ink-secondary truncate">
@@ -301,7 +290,7 @@ function DayDetail({ dayTxns, dayIn, dayOut, result }: DayDetailProps): JSX.Elem
                   </div>
                   <span
                     className="font-mono font-bold text-title-md tabular-nums shrink-0"
-                    style={{ color: incoming ? '#202734' : SPENT_RED }}
+                    style={{ color: incoming ? RECEIVED_BLUE : SPENT_RED }}
                   >
                     {incoming ? '+' : '−'}
                     {formatINR(t.amount)}
@@ -342,7 +331,7 @@ interface DayInOutChartProps {
 }
 
 /**
- * Money in vs out for the selected day. Spent reads red, received reads black.
+ * Money in vs out for the selected day. Spent reads red, received reads blue.
  * A single kind of movement shows as a round ring with a centred total; when
  * both happen on the same day the chart is a pie split by amount with a legend.
  */
@@ -352,7 +341,7 @@ function DayInOutChart({ spent, received }: DayInOutChartProps): JSX.Element {
   const total = spent + received;
   const spentFrac = total > 0 ? spent / total : 0;
 
-  // Both in the same day → pie split (red spent, black received) + legend.
+  // Both in the same day → pie split (red spent, blue received) + legend.
   if (spent > 0 && received > 0) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-gutter-xl items-center">
@@ -367,16 +356,14 @@ function DayInOutChart({ spent, received }: DayInOutChartProps): JSX.Element {
             <path d={wedgePath(cx, cy, PIE_RADIUS, 0, spentFrac)} fill={SPENT_RED}>
               <title>Spent: {formatINR(spent)} ({Math.round(spentFrac * 100)}%)</title>
             </path>
-            <path d={wedgePath(cx, cy, PIE_RADIUS, spentFrac, 1)} fill={RECEIVED_BLACK}>
+            <path d={wedgePath(cx, cy, PIE_RADIUS, spentFrac, 1)} fill={RECEIVED_BLUE}>
               <title>Received: {formatINR(received)} ({Math.round((1 - spentFrac) * 100)}%)</title>
             </path>
-            {/* Crisp ink outline around the pie. */}
-            <circle cx={cx} cy={cy} r={PIE_RADIUS} fill="none" stroke="#202734" strokeWidth={2} />
           </svg>
         </div>
         <ul className="flex flex-col gap-gutter-md w-full">
           <LegendRow color={SPENT_RED} label="Spent" amount={spent} pct={spentFrac * 100} />
-          <LegendRow color={RECEIVED_BLACK} label="Received" amount={received} pct={(1 - spentFrac) * 100} />
+          <LegendRow color={RECEIVED_BLUE} label="Received" amount={received} pct={(1 - spentFrac) * 100} />
         </ul>
       </div>
     );
@@ -384,7 +371,7 @@ function DayInOutChart({ spent, received }: DayInOutChartProps): JSX.Element {
 
   // A single kind of movement → round ring with a centred total.
   const isSpend = spent > 0;
-  const color = isSpend ? SPENT_RED : RECEIVED_BLACK;
+  const color = isSpend ? SPENT_RED : RECEIVED_BLUE;
   return (
     <div className="relative mx-auto" style={{ width: PIE_SIZE, height: PIE_SIZE }}>
       <svg
@@ -396,8 +383,6 @@ function DayInOutChart({ spent, received }: DayInOutChartProps): JSX.Element {
       >
         <g transform={`rotate(-90 ${cx} ${cy})`}>
           <circle cx={cx} cy={cy} r={RING_RADIUS} fill="none" stroke={color} strokeWidth={RING_STROKE} />
-          <circle cx={cx} cy={cy} r={RING_RADIUS + RING_STROKE / 2} fill="none" stroke="#202734" strokeWidth={2} />
-          <circle cx={cx} cy={cy} r={RING_RADIUS - RING_STROKE / 2} fill="none" stroke="#202734" strokeWidth={2} />
         </g>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -433,7 +418,7 @@ function LegendRow({
         <span className="truncate">{label}</span>
       </span>
       <span className="font-mono text-mono-sm tabular-nums text-light-on-surface-variant whitespace-nowrap shrink-0">
-        {formatINR(amount)} · {Math.round(pct)}%
+        {formatINR(amount)} ({Math.round(pct)}%)
       </span>
     </li>
   );

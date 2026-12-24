@@ -4,27 +4,35 @@ import { HomePage } from './HomePage';
 import { AuthPage } from './AuthPage';
 import { LegalPage } from './LegalPage';
 
-type View = 'home' | 'auth' | 'privacy' | 'terms';
 
 /** Public shell shown when no profile is active: the home page, with the
  *  sign-in form and the legal pages reached from its buttons. */
 export function Landing({ auth }: { auth: UseAuth }): JSX.Element {
-  const [view, setView] = useState<View>('home');
+  const [view, setView] = useState<'home' | 'auth'>('home');
+  const [legal, setLegal] = useState<'privacy' | 'terms' | null>(null);
   const [mode, setMode] = useState<'in' | 'up'>('in');
 
+  const legalPage = legal && <LegalPage page={legal} onBack={() => setLegal(null)} onNavigate={setLegal} />;
+
   if (view === 'auth') {
-    return <AuthPage auth={auth} initialMode={mode} onCancel={() => setView('home')} />;
+    return (
+      <>
+        {legalPage}
+        {/* Only hidden, so reading a legal page does not empty the form. */}
+        <div hidden={legal !== null}>
+          <AuthPage auth={auth} initialMode={mode} onCancel={() => setView('home')} onLegal={setLegal} />
+        </div>
+      </>
+    );
   }
-  if (view === 'privacy' || view === 'terms') {
-    return <LegalPage page={view} onBack={() => setView('home')} onNavigate={setView} />;
-  }
+  if (legalPage) return legalPage;
   return (
     <HomePage
       onStart={(next) => {
         setMode(next);
         setView('auth');
       }}
-      onLegal={setView}
+      onLegal={setLegal}
     />
   );
 }

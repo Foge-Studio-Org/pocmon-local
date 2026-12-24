@@ -19,11 +19,10 @@ export const COACH_SUGGESTIONS = [
   'How much did I spend this week?',
   'Compare my income and spending',
   'How much do I spend per day?',
-  'How is my savings goal going?',
   'How much should I save each day?',
   'How are my savings targets going?',
   'What is my no-spend streak?',
-  'Do you have any tips for me?',
+  'Where could I spend less?',
   'Show my recent transactions',
   'How does my weekend spending compare?',
 ] as const;
@@ -67,7 +66,7 @@ function spendByType(transactions: readonly Transaction[], type: 'in' | 'out'): 
 }
 
 function answerNoData(): string {
-  return "I don't have any transactions to analyze yet. Add a few income or expense entries, then ask me again.";
+  return "There are no entries to answer from yet. Add what you have received and spent, then ask again.";
 }
 
 /** Answer supported money questions using only this user's locally stored data. */
@@ -89,21 +88,21 @@ export function answerLocalCoachQuestion(
   const monthSpent = sumAmount(monthExpenses);
   const monthIncome = sumAmount(monthIncomes);
 
-  if (!normalized) return 'Ask me about your balance, spending, budget, savings goals, or streak.';
+  if (!normalized) return 'Ask about your balance, spending, budget, savings targets or streak.';
 
   if (/\b(help|what can you|what should i ask|questions can i ask)\b/.test(normalized)) {
-    return 'I can analyze your balance, income and spending, monthly budget, categories, biggest purchases, savings goals, daily targets, recent entries, and no-spend streak. Try one of the suggested questions or type your own.';
+    return 'You can ask about your balance, income, spending, monthly budget, categories, largest expense, savings targets, recent entries and no-spend streak.';
   }
 
   if (/\b(streak|no spend|no spend days)\b/.test(normalized)) {
     return stats.noSpendStreak > 0
-      ? `Your current no-spend streak is ${stats.noSpendStreak} ${stats.noSpendStreak === 1 ? 'day' : 'days'}. It counts consecutive days with no logged expenses.`
-      : 'Your current no-spend streak is 0 days. Log a day without expenses to start building one.';
+      ? `Your current no-spend streak is ${stats.noSpendStreak} ${stats.noSpendStreak === 1 ? 'day' : 'days'}. It counts days in a row without an expense.`
+      : 'Your current no-spend streak is 0 days. It starts on the next day without an expense.';
   }
 
   if (/\b(budget|limit|left to spend|overspend|over budget)\b/.test(normalized)) {
     if (!stats.budget.configured) {
-      return `You have spent ${formatINR(stats.budget.spentThisMonth)} this month, but there is no monthly budget set yet. Set one in Budgets and I can track how much remains.`;
+      return `You have spent ${formatINR(stats.budget.spentThisMonth)} this month, but you have not set a monthly budget. Set one in Budgets to see how much is left.`;
     }
     const remaining = stats.budget.remaining;
     const status = remaining >= 0
@@ -112,37 +111,36 @@ export function answerLocalCoachQuestion(
     return `This month's budget is ${formatINR(stats.budget.monthlyLimit)}. You've spent ${formatINR(stats.budget.spentThisMonth)} (${Math.round(stats.budget.percent)}%). ${status}`;
   }
 
-  if (/\b(targets|target plan|saving targets)\b/.test(normalized)) {
-    if (targets.length === 0) return 'You have no named savings targets yet. Add one in Budgets and I can work out its daily savings pace.';
+  const asksDailySaving = /\b(goal|save each day|save per day|daily savings|how much should i save)\b/.test(normalized);
+
+  if (/\b(targets|target plan|saving targets)\b/.test(normalized) || (asksDailySaving && !stats.goal.configured)) {
+    if (targets.length === 0) return 'You have no savings targets yet. Add one in Budgets to see how much to save each day.';
     const plans = computeTargetPlans(targets, stats.currentBalance, now);
     return plans
       .map((plan) => {
         if (plan.reached) return `${plan.target.label}: reached (${formatINR(plan.target.amount)}).`;
         if (plan.overdue) return `${plan.target.label}: ${formatINR(plan.remaining)} left; its target date has passed.`;
-        return `${plan.target.label}: ${formatINR(plan.saved)} of ${formatINR(plan.target.amount)} saved; set aside ${formatINR(plan.dailyNeeded)}/day.`;
+        return `${plan.target.label}: ${formatINR(plan.saved)} of ${formatINR(plan.target.amount)} saved; save ${formatINR(plan.dailyNeeded)} a day.`;
       })
       .join('\n');
   }
 
-  if (/\b(goal|save each day|save per day|daily savings|how much should i save)\b/.test(normalized)) {
-    if (!stats.goal.configured) {
-      return `Your current balance is ${formatINR(stats.currentBalance)}. You haven't set a savings goal yet; add one on Overview to get a daily savings plan.`;
-    }
+  if (asksDailySaving) {
     if (stats.goal.reached) {
       return `You've reached your savings goal of ${formatINR(stats.goal.targetAmount)}. Your current balance is ${formatINR(stats.goal.currentBalance)}.`;
     }
     if (stats.goal.overdue) {
-      return `Your goal is ${formatINR(stats.goal.remaining)} away, and its target date has passed. Update the date in Overview to get a new daily plan.`;
+      return `Your goal is ${formatINR(stats.goal.remaining)} away, and its target date has passed.`;
     }
     return `You've saved ${formatINR(stats.goal.currentBalance)} toward ${formatINR(stats.goal.targetAmount)} (${Math.round(stats.goal.percent)}%). That's ${formatINR(stats.goal.remaining)} to go; aim for ${formatINR(stats.goal.dailyNeeded)} per day until ${formatDate(stats.goal.targetDate)}.`;
   }
 
-  if (/\b(tip|tips|advice|cut back|reduce|save money|where can i save)\b/.test(normalized)) {
+  if (/\b(tip|tips|advice|cut back|reduce|save money|spend less|where can i save)\b/.test(normalized)) {
     const top = categoryTotals(expenses)[0];
     if (!top) return answerNoData();
     const savings = top[1] * 0.1;
-    const extra = stats.coachTips.slice(0, 2).map((tip) => tip.message).join(' ');
-    return `Your largest expense category is ${top[0]} at ${formatINR(top[1])}. Reducing it by 10% would keep about ${formatINR(savings)} in your balance.${extra ? ` ${extra}` : ''}`;
+    const extra = stats.coachTips.slice(1, 3).map((tip) => tip.message).join(' ');
+    return `Your largest expense category is ${top[0]} at ${formatINR(top[1])}. Reducing it by 10% would save about ${formatINR(savings)}.${extra ? ` ${extra}` : ''}`;
   }
 
   if (/\b(recent|latest|last transactions|transactions list|what did i buy)\b/.test(normalized)) {
@@ -153,7 +151,7 @@ export function answerLocalCoachQuestion(
     return `Here are your ${recent.length} most recent entries:\n${recent
       .map((transaction) => {
         const direction = transaction.type === 'out' ? 'Spent' : 'Received';
-        return `• ${direction} ${formatINR(transaction.amount)} · ${transaction.note || transaction.category} · ${formatDate(transaction.date)}`;
+        return `${formatDate(transaction.date)}: ${direction.toLowerCase()} ${formatINR(transaction.amount)}, ${transaction.note || transaction.category}`;
       })
       .join('\n')}`;
   }
@@ -231,5 +229,5 @@ export function answerLocalCoachQuestion(
   }
 
   if (transactions.length === 0) return answerNoData();
-  return 'I can answer questions about your balance, spending, budget, categories, savings goals, targets, and streak. Try a suggested question, or ask me about a specific category such as Food or Travel.';
+  return 'That question is not supported yet. Try your balance, spending, budget, savings targets or streak, or a category such as Food or Travel.';
 }

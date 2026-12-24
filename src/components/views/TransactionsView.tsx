@@ -69,10 +69,12 @@ export function TransactionsView({
 
       <SectionCard
         title="History"
-        icon="receipt_long"
+        icon="receipt"
         action={
           <span className="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">
-            {visible.length}/{transactions.length}
+            {visible.length === transactions.length
+              ? `${transactions.length} ${transactions.length === 1 ? 'entry' : 'entries'}`
+              : `${visible.length} of ${transactions.length}`}
           </span>
         }
       >
@@ -93,7 +95,7 @@ export function TransactionsView({
       </SectionCard>
 
       {editing && (
-        <Modal title="Edit transaction" onClose={() => setEditing(null)}>
+        <Modal title="Edit entry" onClose={() => setEditing(null)}>
           <TransactionForm
             initial={toDraft(editing)}
             submitLabel="Save changes"
@@ -108,15 +110,15 @@ export function TransactionsView({
 
       {undo && (
         <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-40px)] max-w-md">
-          <div className="flex items-center justify-between gap-gutter-md rounded-full bg-ink-primary text-surface-paper border-2 border-ink-primary shadow-comic px-gutter-lg py-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-md rounded-md bg-ink-primary text-surface-paper border-2 border-ink-primary shadow-comic px-gutter-lg py-gutter-md">
             <span className="flex items-center gap-gutter-sm font-body text-body-md">
               <Icon name="delete" className="text-title-md" />
-              Transaction deleted
+              Entry deleted
             </span>
             <button
               type="button"
               onClick={handleUndo}
-              className="press inline-flex items-center gap-gutter-xs rounded-full bg-mint-sage text-ink-primary border-2 border-ink-primary px-gutter-lg py-gutter-xs font-label text-label-md"
+              className="press inline-flex items-center gap-gutter-xs rounded-md bg-mint-sage text-ink-primary border-2 border-ink-primary px-gutter-lg py-gutter-xs font-label text-label-md"
             >
               <Icon name="undo" className="text-title-md" />
               Undo

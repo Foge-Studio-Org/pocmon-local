@@ -19,7 +19,7 @@ interface ChatMessage {
 const WELCOME: ChatMessage = {
   id: 0,
   role: 'assistant',
-  text: 'Hi! I can help you understand your money. Ask about spending, budgets, savings goals, or your streak. I calculate answers from the entries on this device.',
+  text: 'Ask about your balance, spending, budget, savings targets or no-spend streak. Answers are calculated from the entries you have added.',
 };
 
 export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): JSX.Element {
@@ -59,12 +59,12 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
     <section className="comic-card overflow-hidden flex flex-col min-h-[560px]" aria-label="Money Coach chat">
       <header className="flex items-center gap-gutter-md border-b border-light-outline p-gutter-lg">
         <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shrink-0">
-          <Icon name="psychology" className="text-title-md" />
+          <Icon name="coach" className="text-title-md" />
         </span>
         <div className="min-w-0">
-          <h2 className="font-display text-title-md text-light-on-surface">Pocmon Money Coach</h2>
+          <h2 className="font-display text-title-md text-light-on-surface">Ask a question</h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Local analysis · no API · your data stays on this device
+            General guidance, not financial advice.
           </p>
         </div>
       </header>
@@ -88,7 +88,7 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
                 aria-hidden="true"
                 className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-surface-variant text-light-primary shrink-0"
               >
-                <Icon name="psychology" className="text-body-md" />
+                <Icon name="coach" className="text-body-md" />
               </span>
             )}
             <p
@@ -106,11 +106,8 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
 
       <div className="border-t border-light-outline p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between gap-gutter-sm">
-          <span className="font-label text-label-sm uppercase tracking-wide text-light-on-surface-variant">
+          <span className="font-label text-label-sm text-light-on-surface-variant">
             Suggested questions
-          </span>
-          <span className="font-mono text-label-sm text-light-on-surface-variant">
-            {COACH_SUGGESTIONS.length} prompts
           </span>
         </div>
         <div className="flex flex-wrap gap-gutter-xs max-h-24 overflow-y-auto">
@@ -119,7 +116,7 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
               key={suggestion}
               type="button"
               onClick={() => sendQuestion(suggestion)}
-              className="press rounded-full border border-light-outline bg-light-surface px-gutter-md py-gutter-xs font-label text-label-sm text-light-primary hover:bg-light-surface-variant"
+              className="press rounded-md border border-light-outline bg-light-surface px-gutter-md py-gutter-xs font-label text-label-sm text-light-primary hover:bg-light-surface-variant"
             >
               {suggestion}
             </button>
@@ -137,7 +134,7 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about your spending, budget, or goals…"
+            placeholder="Ask about your spending, budget or savings"
             className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl px-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface outline-none focus:ring-2 focus:ring-light-primary"
           />
           <button
@@ -151,7 +148,7 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
           </button>
         </form>
         <p className="font-body text-label-sm text-light-on-surface-variant">
-          Enter to send · Shift+Enter for a new line
+          Enter to send, Shift+Enter for a new line
         </p>
       </div>
     </section>

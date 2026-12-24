@@ -60,8 +60,8 @@ export function TransactionForm({
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-lg">
       {/* Type toggle */}
       <div className="flex flex-col gap-gutter-xs">
-        <span className="font-label text-label-md text-ink-secondary">Money in / out</span>
-        <div className="grid grid-cols-2 gap-gutter-xs rounded-full bg-surface-paper border-2 border-ink-primary shadow-comic-sm p-1">
+        <span className="font-label text-label-md text-ink-secondary">Type</span>
+        <div className="grid grid-cols-2 gap-gutter-xs rounded-lg bg-surface-paper border-2 border-ink-primary shadow-comic-sm p-1">
           {(
             [
               { value: 'in', label: 'Received', icon: 'south_west' },
@@ -75,7 +75,7 @@ export function TransactionForm({
                 type="button"
                 aria-pressed={active}
                 onClick={() => changeType(option.value)}
-                className={`press inline-flex items-center justify-center gap-gutter-sm rounded-full py-gutter-sm min-h-[44px] font-label text-label-lg ${
+                className={`press inline-flex items-center justify-center gap-gutter-sm rounded py-gutter-sm min-h-[44px] font-label text-label-lg ${
                   active
                     ? option.value === 'in'
                       ? 'bg-mint-sage text-ink-primary border-2 border-ink-primary'

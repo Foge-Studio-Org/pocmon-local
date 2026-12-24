@@ -8,47 +8,9 @@ export function isValidEmail(email: string): boolean {
   return EMAIL_RE.test(email.trim());
 }
 
-export interface SignUpInput {
-  name: string;
-  email: string;
-  password: string;
-}
-
-export function validateSignUp(input: SignUpInput): FieldErrors<SignUpInput> {
-  const errors: FieldErrors<SignUpInput> = {};
-  if (!input.name.trim()) {
-    errors.name = 'Please enter your name.';
-  }
-  if (!input.email.trim()) {
-    errors.email = 'Email is required.';
-  } else if (!isValidEmail(input.email)) {
-    errors.email = 'Enter a valid email address.';
-  }
-  if (!input.password) {
-    errors.password = 'Password is required.';
-  } else if (input.password.length < 6) {
-    errors.password = 'Use at least 6 characters.';
-  }
-  return errors;
-}
-
-export interface SignInInput {
-  email: string;
-  password: string;
-}
-
-export function validateSignIn(input: SignInInput): FieldErrors<SignInInput> {
-  const errors: FieldErrors<SignInInput> = {};
-  if (!input.email.trim()) {
-    errors.email = 'Email is required.';
-  } else if (!isValidEmail(input.email)) {
-    errors.email = 'Enter a valid email address.';
-  }
-  if (!input.password) {
-    errors.password = 'Password is required.';
-  }
-  return errors;
-}
+/** Larger amounts would overflow the totals or lose their last digits. */
+const MAX_AMOUNT = 1_000_000_000_000;
+const TOO_LARGE = 'That amount is too large.';
 
 function isCategoryValidForType(value: string, type: TransactionDraft['type']): value is TransactionCategory {
   if (type !== 'in' && type !== 'out') return false;
@@ -62,6 +24,9 @@ export function validateTransaction(draft: TransactionDraft): FieldErrors<Transa
     errors.date = 'Pick a date.';
   } else if (!parseISODate(draft.date)) {
     errors.date = 'That date is not valid.';
+  } else if (draft.date < '2000') {
+    // The streak counts every day since the first expense, so a mistyped year would slow the app.
+    errors.date = 'Use a date from 2000 onwards.';
   }
 
   if (draft.type !== 'in' && draft.type !== 'out') {
@@ -83,6 +48,8 @@ export function validateTransaction(draft: TransactionDraft): FieldErrors<Transa
       errors.amount = 'Amount must be a number.';
     } else if (amount <= 0) {
       errors.amount = `Amount must be greater than ${currencySymbol()}0.`;
+    } else if (amount > MAX_AMOUNT) {
+      errors.amount = TOO_LARGE;
     }
   }
 
@@ -107,6 +74,8 @@ export function validateGoal(input: GoalInput): FieldErrors<GoalInput> {
     const amount = Number(raw);
     if (Number.isNaN(amount) || amount <= 0) {
       errors.targetAmount = `Target must be greater than ${currencySymbol()}0.`;
+    } else if (amount > MAX_AMOUNT) {
+      errors.targetAmount = TOO_LARGE;
     }
   }
   if (!input.targetDate.trim()) {
@@ -130,6 +99,8 @@ export function validatePromise(input: PromiseInput): FieldErrors<PromiseInput> 
     const amount = Number(raw);
     if (Number.isNaN(amount) || amount < 0) {
       errors.limit = `Limit must be ${currencySymbol()}0 or more.`;
+    } else if (amount > MAX_AMOUNT) {
+      errors.limit = TOO_LARGE;
     }
   }
   return errors;
@@ -148,6 +119,8 @@ export function validateBudget(input: BudgetInput): FieldErrors<BudgetInput> {
     const amount = Number(raw);
     if (Number.isNaN(amount) || amount <= 0) {
       errors.monthlyLimit = `Limit must be greater than ${currencySymbol()}0.`;
+    } else if (amount > MAX_AMOUNT) {
+      errors.monthlyLimit = TOO_LARGE;
     }
   }
   return errors;

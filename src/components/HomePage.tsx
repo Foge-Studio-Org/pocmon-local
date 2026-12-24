@@ -1,5 +1,10 @@
+import { useRef, useState } from 'react';
+import { useLandingMotion } from '../hooks/useLandingMotion';
+import { Dither } from './ui/Dither';
 import { Icon } from './ui/Icon';
-import { BrandLogo } from './BrandLogo';
+
+/** Placeholder: the Play Store home page. Swap in the app's own listing once it is published. */
+const PLAY_STORE_URL = 'https://play.google.com/store';
 
 interface HomePageProps {
   /** Open the sign-in form, in the given mode. */
@@ -8,264 +13,318 @@ interface HomePageProps {
   onLegal: (page: 'privacy' | 'terms') => void;
 }
 
-interface Feature {
-  icon: string;
-  problem: string;
-  solution: string;
+function PlayStoreLink(): JSX.Element {
+  return (
+    <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="landing-button landing-button-outline">
+      <Icon name="phone" className="landing-icon" />
+      Get it on Google Play
+    </a>
+  );
 }
 
-const FEATURES: Feature[] = [
-  {
-    icon: 'receipt_long',
-    problem: "Money disappears and you can't say where it went.",
-    solution:
-      'Log a spend or income in seconds. Pocmon sorts it by category and shows exactly where your money goes.',
-  },
-  {
-    icon: 'savings',
-    problem: 'Saving feels impossible on a student budget.',
-    solution:
-      'Set a savings goal and Pocmon tells you exactly how much to put aside each day to reach it on time.',
-  },
-  {
-    icon: 'speed',
-    problem: "You only notice you've overspent when it's too late.",
-    solution:
-      "Set a monthly limit and get a nudge the moment you're drifting past it — before the month runs out.",
-  },
-  {
-    icon: 'psychology',
-    problem: "Generic money advice never fits a student's life.",
-    solution:
-      'The Money Coach reads your actual numbers and gives tips that fit you — not a 40-year-old with a mortgage.',
-  },
-  {
-    icon: 'emoji_events',
-    problem: 'Tracking money is boring, so you quit after a week.',
-    solution:
-      'Streaks, badges and a playful comic feel turn budgeting into something you actually come back to.',
-  },
-  {
-    icon: 'public',
-    problem: 'Studying abroad? Your app only speaks one currency.',
-    solution:
-      'Pick your country and Pocmon switches to your local currency everywhere — totals, goals and coaching included.',
-  },
-];
+const STATEMENT = [
+  { day: 1, icon: 'purse', entry: 'Pocket money', amount: '+6,000', left: '6,000' },
+  { day: 3, icon: 'bus', entry: 'Bus pass', amount: '−450', left: '5,550' },
+  { day: 7, icon: 'notebook', entry: 'Lab notebooks', amount: '−320', left: '5,230' },
+  { day: 9, icon: 'briefcase', entry: 'Tutoring shifts', amount: '+1,500', left: '6,730' },
+  { day: 14, icon: 'ticket', entry: 'Film with friends', amount: '−480', left: '6,250' },
+  { day: 18, icon: 'bowl', entry: 'Mess top-up', amount: '−1,150', left: '5,100' },
+] as const;
 
-const STEPS = [
-  { n: 1, title: 'Log what you spend', text: 'Add a spend or income with a tap. Pocmon files it by category automatically.' },
-  { n: 2, title: 'Set a goal', text: "Name what you're saving for. Pocmon works out the daily pace to get you there." },
-  { n: 3, title: 'Let the coach guide you', text: 'Get plain-English tips from your own numbers, and watch your streak grow.' },
-];
+const FEATURES = [
+  {
+    icon: 'coach',
+    title: 'Advice from your own entries',
+    text: 'Ask the Money Coach where the week went. It answers from what you logged, so you won’t hear about mortgages.',
+  },
+  {
+    icon: 'calendar',
+    title: 'Credit for the days you spend nothing',
+    text: 'Pocmon counts your days in a row without spending, and marks the longer runs with a badge.',
+  },
+  {
+    icon: 'exchange',
+    title: 'Your currency, wherever you study',
+    text: 'Choose your country when you sign up. Totals, goals and advice all switch to the money in your pocket.',
+  },
+] as const;
+
+// Spending from STATEMENT as a running total, drawn as a monotone curve so it never dips.
+const SPEND_CURVE =
+  'M10 290C26.7 279.2 43.3 265.2 60 257.7C82.2 247.7 104.5 241.8 126.7 234.7C165.6 222.3 204.4 218.8 243.3 200.2C265.5 189.6 287.8 145.1 310 117.5';
+
+// Dither field for the area under the curve: dense near the line, thinning to the axis.
+const CHART_FIELD = 'float field(vec2 uv, float t) { return 0.12 + 0.75 * uv.y; }';
+
+function SpendingChart(): JSX.Element {
+  return (
+    <figure className="landing-chart">
+      <div className="landing-chart-area">
+        <div data-chart="area" className="absolute inset-0">
+          <Dither shader={CHART_FIELD} colors="#0a5cff" matrix={4} dotSize={2} intensity={1} speed={0} />
+        </div>
+      </div>
+      <svg
+        role="img"
+        aria-label="In the example month, spending reaches 2,400 rupees on 18 November, 80 percent of a 3,000 rupee limit. That leaves 600 rupees for the last 12 days."
+        viewBox="9 0 502 326"
+        fontSize="17"
+      >
+        <defs>
+          <clipPath id="landing-spend-area" clipPathUnits="objectBoundingBox">
+            <path transform={`scale(${1 / 502} ${1 / 326}) translate(-9 0)`} d={`${SPEND_CURVE}V290H10Z`} />
+          </clipPath>
+        </defs>
+        <path d="M10 290H510M10 74.4H510" stroke="#0a1b45" strokeWidth="1.5" />
+        <path data-chart="curve" d={SPEND_CURVE} pathLength={1} strokeDasharray="1 1" fill="none" stroke="#0a5cff" strokeWidth="3.5" strokeLinecap="round" />
+        <line data-chart="rest" x1="310" y1="117.5" x2="510" y2="74.4" stroke="#0a5cff" strokeWidth="3" strokeDasharray="1 9" strokeLinecap="round" />
+        <circle data-chart="dot" cx="310" cy="117.5" r="7.5" fill="#0a5cff" />
+        <text x="10" y="60" fill="#0a1b45">Your limit, ₹3,000</text>
+        <text x="292" y="123" textAnchor="end" fill="#003baf" fontWeight="600" data-chart="spent">
+          <tspan data-chart="amount">₹2,400</tspan> spent, <tspan data-chart="percent">80%</tspan>
+        </text>
+        <text data-chart="rest-label" x="510" y="128" textAnchor="end" fill="#0a1b45" fontWeight="600">₹600 for 12 days</text>
+        <text x="10" y="315" fill="#46557f">1 Nov</text>
+        <text x="310" y="315" textAnchor="middle" fill="#46557f">18 Nov</text>
+        <text x="510" y="315" textAnchor="end" fill="#46557f">30 Nov</text>
+      </svg>
+    </figure>
+  );
+}
+
+function SavingsCalculator(): JSX.Element {
+  const [amount, setAmount] = useState(4500);
+  const [weeks, setWeeks] = useState(8);
+  const days = weeks * 7;
+  const rupees = (value: number): string => `₹${value.toLocaleString('en-IN')}`;
+
+  return (
+    <section id="saving" className="landing-saving">
+      <div className="landing-wrap landing-split landing-saving-inner">
+        <div>
+          <h2 className="landing-h2">Saving for something? Try it here.</h2>
+          <p>
+            A trip home, a better laptop, a deposit on a room. Tell Pocmon the amount and the date, and it
+            works out the daily figure, then keeps it up to date.
+          </p>
+          <div className="landing-field">
+            <label htmlFor="landing-amount">It costs</label>
+            <output htmlFor="landing-amount">{rupees(amount)}</output>
+            <input
+              id="landing-amount"
+              type="range"
+              min={1000}
+              max={60000}
+              step={500}
+              value={amount}
+              aria-valuetext={rupees(amount)}
+              onChange={(e) => setAmount(Number(e.target.value))}
+            />
+          </div>
+          <div className="landing-field">
+            <label htmlFor="landing-weeks">I need it in</label>
+            <output htmlFor="landing-weeks">{weeks} weeks</output>
+            <input
+              id="landing-weeks"
+              type="range"
+              min={2}
+              max={52}
+              value={weeks}
+              aria-valuetext={`${weeks} weeks`}
+              onChange={(e) => setWeeks(Number(e.target.value))}
+            />
+          </div>
+        </div>
+        <p className="landing-daily" aria-live="polite">
+          <span>Put aside</span>
+          <strong>{rupees(Math.ceil(amount / days))}</strong>
+          <span>a day, for {days} days.</span>
+        </p>
+      </div>
+    </section>
+  );
+}
 
 /** Public landing / home page shown before sign-in and after logout. */
 export function HomePage({ onStart, onLegal }: HomePageProps): JSX.Element {
-  const wrap = 'mx-auto max-w-6xl px-page-margin-mobile lg:px-page-margin-web';
+  const shell = useRef<HTMLDivElement>(null);
+  useLandingMotion(shell);
 
   return (
-    <div className="landing-shell min-h-screen bg-light-surface text-light-on-surface">
-      <div aria-hidden="true" className="landing-atmosphere">
-        <div className="aura-orb-primary absolute -top-24 left-[48%] h-96 w-96 rounded-full opacity-70" />
-        <div className="aura-orb-tangent absolute bottom-32 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full opacity-60" />
-      </div>
-      <header className="landing-site-header sticky top-0 z-40 border-b border-light-outline">
-        <div className={`${wrap} h-[72px] flex items-center gap-gutter-xl`}>
-          <a href="#top" aria-label="Pocmon home" className="flex items-center">
-            <BrandLogo />
+    <div ref={shell} className="landing-shell">
+      <div id="top" className="landing-hero">
+        {/* Darker than the ground, so white text only gains contrast. */}
+        <Dither pattern="waves" colors={['#0a55f0', '#0950e2', '#0746cb']} dotSize={2} speed={0.4} />
+        <header className="landing-wrap landing-header">
+          <a href="#top" className="landing-brand">
+            <span aria-hidden="true" className="landing-brand-mark" />
+            Pocmon
           </a>
-          <nav className="hidden sm:flex items-center gap-gutter-lg ml-gutter-md font-label text-label-md text-light-on-surface-variant">
-            <a href="#features" className="press landing-link">Features</a>
-            <a href="#how" className="press landing-link">How it works</a>
+          <nav aria-label="Main">
+            <a href="#limit">Spending limit</a>
+            <a href="#saving">Saving</a>
+            <a href="#data">Your data</a>
+            <button type="button" onClick={() => onStart('in')}>Sign in</button>
           </nav>
-          <div className="ml-auto flex items-center gap-gutter-md">
-            <button
-              type="button"
-              onClick={() => onStart('in')}
-              className="press landing-link font-label text-label-lg px-gutter-md min-h-[44px]"
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              onClick={() => onStart('up')}
-              className="landing-primary-button press px-gutter-xl py-gutter-sm text-label-lg min-h-[44px]"
-            >
-              Get started
-            </button>
-          </div>
-        </div>
-      </header>
+        </header>
 
-      {/* hero */}
-      <section id="top" className={`landing-hero relative z-10 ${wrap} py-section`}>
-        <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-section items-center">
-          <div className="flex flex-col gap-gutter-lg">
-            <p className="font-mono text-label-sm uppercase tracking-[0.06em] text-light-on-surface-variant">
-              Now new · <span className="text-light-on-surface font-bold">Money that makes sense</span>
+        <section className="landing-wrap landing-split landing-hero-inner">
+          <div className="landing-pitch">
+            <h1>Know what’s left before the month runs out.</h1>
+            <p>
+              Pocmon is a money tracker for students. Write down what you spend, set a limit for the month,
+              and get a warning while there’s still time to slow down.
             </p>
-            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-balance">
-              Money that finally makes sense.
-            </h1>
-            <p className="font-body text-body-lg text-light-on-surface-variant max-w-md text-pretty">
-              Track every rupee, hit real savings goals, and get coaching from your own spending —
-              built for student life, not spreadsheets.
-            </p>
-            <div className="flex flex-wrap gap-gutter-md">
-              <button
-                type="button"
-                onClick={() => onStart('up')}
-                className="landing-primary-button press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
-              >
-                <Icon name="rocket_launch" className="text-title-md" />
-                Start for free
+            <div className="landing-actions">
+              <button type="button" onClick={() => onStart('up')} className="landing-button landing-button-light">
+                Create your account
               </button>
-              <a
-                href="#features"
-                className="landing-secondary-button press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
-              >
-                See how it helps
-              </a>
+              <PlayStoreLink />
             </div>
           </div>
 
-          {/* coach mock */}
-          <div className="landing-coach-card rounded-xl border border-light-outline bg-light-surface/65 p-gutter-xl backdrop-blur-md">
-            <div className="flex items-center justify-between mb-gutter-lg">
-              <span className="font-display text-title-md text-light-on-surface">Pocmon · Money Coach</span>
-              <span className="landing-ready inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-surface-variant px-gutter-md py-[3px] font-mono text-label-sm text-light-on-surface-variant">
-                <span aria-hidden="true" className="landing-ready-dot" /> Ready
-              </span>
+          <div className="landing-statement">
+            <div className="landing-statement-head">
+              <h2>November so far</h2>
+              <span>An example month</span>
             </div>
-            <div className="landing-coach-prompt rounded-lg border border-light-outline bg-light-surface/70 px-gutter-lg py-gutter-md mb-gutter-md font-body text-body-sm">
-              Where did my money go this week?
-            </div>
-            <div className="landing-coach-reply rounded-lg border border-light-outline bg-light-surface-variant/80 px-gutter-lg py-gutter-md mb-gutter-md font-body text-body-sm">
-              Food took 39% — your biggest slice. Trim two takeaways and you'd hit your savings goal 5
-              days early.
-              <span className="inline-block mt-gutter-sm rounded-full border border-light-outline bg-light-surface/80 px-gutter-sm py-[2px] font-mono text-label-sm">
-                Based on your spending
-              </span>
-            </div>
-            <div className="landing-coach-input flex items-center justify-between rounded-lg border border-light-outline bg-light-surface/70 px-gutter-lg py-gutter-md">
-              <span className="font-body text-body-sm opacity-80">Ask about your spending…</span>
-              <span className="font-display text-label-lg text-light-primary">Send</span>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Entry</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Left</th>
+                </tr>
+              </thead>
+              <tbody>
+                {STATEMENT.map((row) => (
+                  <tr key={row.day}>
+                    <td>{row.day}</td>
+                    <th scope="row">
+                      <span className="landing-entry">
+                        <Icon name={row.icon} className="landing-icon" />
+                        {row.entry}
+                      </span>
+                    </th>
+                    <td className={row.amount.startsWith('+') ? 'landing-money-in' : undefined}>{row.amount}</td>
+                    <td>{row.left}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="landing-statement-total">
+              <span>Left on 18 November</span>
+              <strong>₹5,100</strong>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* testimonial */}
-      <div className={`relative z-10 ${wrap} pb-section`}>
-        <div className="landing-glass-card p-gutter-2xl">
-          <p className="font-mono text-label-sm uppercase tracking-[0.04em] text-light-on-surface-variant mb-gutter-md">
-            What early students say
-          </p>
-          <blockquote className="font-display text-headline-md lg:text-headline-lg text-balance">
-            "For the first time I actually know where my money goes — and I'm saving."
-          </blockquote>
-        </div>
+        </section>
       </div>
 
-      {/* problems -> solutions */}
-      <section id="features" className={`relative z-10 ${wrap} py-section`}>
-        <div className="max-w-xl mb-section flex flex-col gap-gutter-sm">
-          <p className="font-mono text-label-sm uppercase tracking-[0.06em] font-bold text-light-on-surface">Features</p>
-          <h2 className="font-display text-headline-lg-mobile lg:text-headline-lg">Every money headache, solved.</h2>
-          <p className="font-body text-body-md text-light-on-surface-variant">
-            Each Pocmon feature starts with a real student problem — and answers it.
-          </p>
-        </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-gutter-xl">
-          {FEATURES.map((f) => (
-            <article key={f.problem} className="landing-glass-card press p-gutter-xl flex flex-col gap-gutter-sm">
-              <span className="landing-icon-badge mb-gutter-sm">
-                <Icon name={f.icon} className="text-title-md" />
-              </span>
-              <p className="font-mono text-label-sm uppercase tracking-[0.06em] font-bold text-light-on-surface-variant">Problem</p>
-              <h3 className="font-display text-headline-sm">{f.problem}</h3>
-              <p className="flex items-center gap-gutter-xs font-label text-label-md uppercase tracking-[0.04em] text-light-on-surface">
-                <Icon name="check_circle" className="text-title-md" />
-                Pocmon's fix
+      <main>
+        <section id="limit" className="landing-wrap landing-split landing-limit">
+          <SpendingChart />
+          <div>
+            <h2 className="landing-h2">₹5,100 left, but only ₹600 of it is for spending</h2>
+            <p>
+              A balance can look healthy right up to the day it isn’t. So Pocmon also watches the limit you
+              set, and warns you when you’ve used 80% of it.
+            </p>
+            <p>
+              In this example that happens on the 18th, with 12 days still to go. Early enough to skip a
+              takeaway or two, and keep the rest for what you’re saving towards.
+            </p>
+          </div>
+        </section>
+
+        <SavingsCalculator />
+
+        <section className="landing-wrap landing-section">
+          <h2 className="landing-h2">Made for how students live</h2>
+          <ul className="landing-features">
+            {FEATURES.map((f) => (
+              <li key={f.title} className="landing-split">
+                <h3>
+                  <Icon name={f.icon} className="landing-icon landing-icon-large" />
+                  {f.title}
+                </h3>
+                <p>{f.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="data" className="landing-data">
+          <Dither pattern="horizon" colors={['#12285f', '#17347c', '#1c3f96']} dotSize={2} speed={0.4} />
+          <div className="landing-wrap landing-section">
+            <h2 className="landing-h2">We never ask for your bank login, and we can’t move your money.</h2>
+            <div className="landing-split">
+              <div>
+                <h3>With a Pocmon account</h3>
+                <p>Your entries are kept in this browser, on this device. Clear the browser’s data and they go too.</p>
+              </div>
+              <div>
+                <h3>With a Google account</h3>
+                <p>Your entries are stored in the cloud with Google Firebase, so they follow you from phone to laptop.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="landing-wrap landing-section landing-start">
+          <h2>Start with the last thing you bought.</h2>
+          <div className="landing-actions">
+            <button type="button" onClick={() => onStart('up')} className="landing-button">
+              Create your account
+            </button>
+            <PlayStoreLink />
+          </div>
+        </section>
+
+        <section id="developer" className="landing-developer">
+          <Dither pattern="waves" colors={['#0a55f0', '#0950e2', '#0746cb']} dotSize={2} speed={0.4} />
+          <div className="landing-wrap landing-section">
+            <h2>The developer</h2>
+            <div className="landing-split">
+              <p className="landing-studio">
+                <svg aria-hidden="true" viewBox="90 22 412 548" fill="currentColor" fillRule="evenodd">
+                  <path
+                    transform="matrix(18.902826,0,0,16.469736,-5443.187091,-7559.087286)"
+                    d="M308.579,460.768L293.124,465.001L303.256,477.955L295.753,493.025L314.03,475.582L297.677,467.978L312.106,467.978L308.579,460.768Z"
+                  />
+                </svg>
+                Foge Studio
               </p>
-              <p className="font-body text-body-md text-light-on-surface-variant">{f.solution}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* how it works */}
-      <section id="how" className={`relative z-10 ${wrap} py-section`}>
-        <div className="max-w-xl mb-section flex flex-col gap-gutter-sm">
-          <p className="font-mono text-label-sm uppercase tracking-[0.06em] font-bold text-light-on-surface">How it works</p>
-          <h2 className="font-display text-headline-lg-mobile lg:text-headline-lg">Up and running in a minute.</h2>
-        </div>
-        <div className="grid sm:grid-cols-3 gap-gutter-xl">
-          {STEPS.map((s) => (
-            <div key={s.n} className="landing-step-card p-gutter-xl">
-              <span className="landing-step-number mb-gutter-lg">
-                {s.n}
-              </span>
-              <h3 className="font-display text-headline-sm mb-gutter-xs">{s.title}</h3>
-              <p className="font-body text-body-md text-light-on-surface-variant">{s.text}</p>
+              <div className="landing-note">
+                <p>
+                  We’re a studio of young builders. We make software for schools, shops and public services, and run our
+                  own research lab alongside it.
+                </p>
+                <p>
+                  Pocmon is held to the same standard as everything else we make: clear, durable, and useful in real
+                  life.
+                </p>
+                <a
+                  href="https://fogestudio.netlify.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="landing-button landing-button-light"
+                >
+                  Visit fogestudio.netlify.app
+                </a>
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* CTA */}
-      <div className={`relative z-10 ${wrap} pb-section`}>
-        <div className="landing-cta-panel p-section">
-          <h2 className="font-display text-headline-lg-mobile lg:text-headline-lg text-light-on-surface max-w-xl mb-gutter-lg text-balance">
-            Built for students, trusted by parents.
-          </h2>
-          <p className="font-body text-body-md text-light-on-surface-variant max-w-xl mb-gutter-xl text-pretty">
-            Pocmon began with a simple question: what if managing money felt less like a chore and more
-            like a game you want to win?
-          </p>
-          <div className="flex flex-wrap gap-gutter-md">
-            <button
-              type="button"
-              onClick={() => onStart('up')}
-              className="landing-secondary-button press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
-            >
-              <Icon name="person_add" className="text-title-md" />
-              Create account
-            </button>
-            <button
-              type="button"
-              onClick={() => onStart('in')}
-              className="landing-primary-button press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
-            >
-              <Icon name="login" className="text-title-md" />
-              Sign in
-            </button>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
 
-      {/* footer */}
-      <footer className="landing-footer relative z-10 border-t border-light-outline">
-        <div className={`${wrap} py-section`}>
-          <div className="flex flex-wrap items-center justify-between gap-gutter-lg">
-            <BrandLogo />
-            <nav className="flex flex-wrap gap-gutter-xl font-label text-label-md">
-              <a href="#features" className="press landing-link">Features</a>
-              <a href="#how" className="press landing-link">How it works</a>
-              <button type="button" onClick={() => onLegal('privacy')} className="press landing-link">
-                Privacy Policy
-              </button>
-              <button type="button" onClick={() => onLegal('terms')} className="press landing-link">
-                Terms &amp; Conditions
-              </button>
-              <button type="button" onClick={() => onStart('in')} className="press landing-link">
-                Sign in
-              </button>
-            </nav>
-          </div>
-          <p className="mt-gutter-xl font-mono text-label-sm text-light-on-surface-variant">
-            © 2026 Pocmon · A student money tracker · foge studio
-          </p>
+      <footer className="landing-wrap landing-footer">
+        <div>
+          <span>© 2026 Pocmon, made by Foge Studio</span>
+          <nav aria-label="Legal">
+            <button type="button" onClick={() => onLegal('privacy')}>Privacy policy</button>
+            <button type="button" onClick={() => onLegal('terms')}>Terms and conditions</button>
+          </nav>
         </div>
       </footer>
     </div>

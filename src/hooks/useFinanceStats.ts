@@ -1,24 +1,26 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   BudgetSettings,
   FinanceStats,
   PlanPromise,
   SavingsGoal,
+  SavingsTarget,
   Transaction,
 } from '../types';
 import {
   categoryBreakdown,
   computeBudgetStatus,
   computeGoalProgress,
+  computeTargetPlans,
   currentBalance,
   evaluatePromises,
   noSpendStreak,
   totalIn,
   totalOut,
 } from '../utils/stats';
-import { getActiveCurrency } from '../utils/format';
+import { getActiveCurrency, todayISO } from '../utils/format';
 import { buildSmartAlerts } from '../utils/alerts';
-import { buildBadges } from '../utils/badges';
+import { buildBadges, withoutOpening } from '../utils/badges';
 import { buildCoachTips } from '../utils/coach';
 
 /**
@@ -32,10 +34,18 @@ export function useFinanceStats(
   goal: SavingsGoal | null,
   budget: BudgetSettings | null,
   promises: PlanPromise[],
+  targets: SavingsTarget[],
 ): FinanceStats {
   // Baked-in currency strings (badges, alerts, coach tips) must refresh when the
   // user changes country, so the active currency is part of the memo's inputs.
   const activeCurrency = getActiveCurrency();
+  // The figures also depend on the date, so render again when the day changes.
+  const [, setDay] = useState(todayISO);
+  useEffect(() => {
+    const timer = setInterval(() => setDay(todayISO()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const today = todayISO();
   return useMemo(() => {
     const now = new Date();
     const promiseResults = evaluatePromises(promises, transactions, now);
@@ -59,10 +69,16 @@ export function useFinanceStats(
       now,
     });
 
+    const earned = withoutOpening(transactions);
+    const earnedBalance = currentBalance(earned);
     const badges = buildBadges({
-      transactions,
-      currentBalance: balance,
-      goal: goalProgress,
+      transactions: earned,
+      currentBalance: earnedBalance,
+      hasTarget: goalProgress.configured || targets.length > 0,
+      targetPercent: Math.max(
+        computeGoalProgress(goal, earnedBalance, now).percent,
+        ...computeTargetPlans(targets, earnedBalance, now).map((p) => p.percent),
+      ),
       budget: budgetStatus,
       noSpendStreak: streak,
       promiseResults,
@@ -91,5 +107,5 @@ export function useFinanceStats(
       coachTips,
       promiseResults,
     };
-  }, [transactions, goal, budget, promises, activeCurrency]);
+  }, [transactions, goal, budget, promises, targets, activeCurrency, today]);
 }

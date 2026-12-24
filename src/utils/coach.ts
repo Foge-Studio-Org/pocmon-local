@@ -24,9 +24,9 @@ export function buildCoachTips(inputs: CoachInputs): CoachTip[] {
   if (spends.length === 0) {
     tips.push({
       id: 'getting-started',
-      icon: 'tips_and_updates',
-      title: 'Start tracking',
-      message: 'Log a few spends and your coach will spot patterns and savings for you.',
+      icon: 'bulb',
+      title: 'No expenses yet',
+      message: 'Add a few expenses to see where your money goes.',
     });
     return tips;
   }
@@ -36,9 +36,9 @@ export function buildCoachTips(inputs: CoachInputs): CoachTip[] {
   if (top) {
     tips.push({
       id: 'top-drain',
-      icon: 'water_drop',
-      title: 'Your biggest drain',
-      message: `${top.category} took ${formatINR(top.total)} (${Math.round(top.percent)}% of spending). Trimming it even 10% saves about ${formatINR(top.total * 0.1)}.`,
+      icon: 'drop',
+      title: 'Largest category',
+      message: `${top.category} is ${formatINR(top.total)}, or ${Math.round(top.percent)}% of your spending. Spending 10% less on it would save about ${formatINR(top.total * 0.1)}.`,
     });
   }
 
@@ -73,16 +73,16 @@ export function buildCoachTips(inputs: CoachInputs): CoachTip[] {
     if (weekendAvg > weekdayAvg * 1.2) {
       tips.push({
         id: 'weekend',
-        icon: 'weekend',
-        title: 'Weekends cost more',
-        message: `You spend ~${formatINR(weekendAvg)} a day on weekends vs ${formatINR(weekdayAvg)} on weekdays. Setting a weekend cap could help.`,
+        icon: 'ticket',
+        title: 'Weekend spending',
+        message: `You spend about ${formatINR(weekendAvg)} a day on weekends and ${formatINR(weekdayAvg)} on weekdays. A day limit in Calendar could help.`,
       });
     } else if (weekdayAvg > weekendAvg * 1.2) {
       tips.push({
         id: 'weekday',
         icon: 'school',
-        title: 'Weekdays add up',
-        message: `Weekday spending (~${formatINR(weekdayAvg)}/day) outpaces weekends (${formatINR(weekendAvg)}/day). Campus snacks and travel are usually the culprits.`,
+        title: 'Weekday spending',
+        message: `You spend about ${formatINR(weekdayAvg)} a day on weekdays and ${formatINR(weekendAvg)} on weekends.`,
       });
     }
   }
@@ -92,8 +92,8 @@ export function buildCoachTips(inputs: CoachInputs): CoachTip[] {
     tips.push({
       id: 'savings-gap',
       icon: 'flag',
-      title: 'Close the gap',
-      message: `To reach your goal you need to net ${formatINR(goal.dailyNeeded)} a day. Skipping one ${top ? top.category.toLowerCase() : 'treat'} most days gets you most of the way.`,
+      title: 'Savings goal',
+      message: `To reach your goal on time, save ${formatINR(goal.dailyNeeded)} a day.`,
     });
   }
 
@@ -103,9 +103,9 @@ export function buildCoachTips(inputs: CoachInputs): CoachTip[] {
     const perActiveDay = totalOut / dayCount;
     tips.push({
       id: 'daily-burn',
-      icon: 'local_atm',
-      title: 'Your daily burn',
-      message: `On days you spend, it's about ${formatINR(perActiveDay)}. Picture that as ${Math.max(1, Math.round(perActiveDay / 50))} chai-sized choices a day.`,
+      icon: 'cash',
+      title: 'Average spending day',
+      message: `On days when you spend, the average is ${formatINR(perActiveDay)}.`,
     });
   }
 
