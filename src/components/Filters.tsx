@@ -21,7 +21,7 @@ export function Filters({ filters, onChange, onReset, active }: FiltersProps): J
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Search */}
-      <div className="comic-input-wrap flex items-center gap-gutter-xs rounded-full bg-surface-paper border-2 border-ink-primary shadow-comic-sm px-gutter-lg focus-within:bg-mint-cream focus-within:shadow-comic transition-all duration-state-change">
+      <div className="comic-input-wrap flex items-center gap-gutter-xs rounded-md bg-surface-paper border-2 border-ink-primary shadow-comic-sm px-gutter-lg focus-within:bg-mint-cream focus-within:shadow-comic transition-all duration-state-change">
         <input
           type="search"
           value={filters.search}
@@ -38,8 +38,8 @@ export function Filters({ filters, onChange, onReset, active }: FiltersProps): J
         {(
           [
             { value: 'all', label: 'All' },
-            { value: 'in', label: 'Money in' },
-            { value: 'out', label: 'Money out' },
+            { value: 'in', label: 'Received' },
+            { value: 'out', label: 'Spent' },
           ] as { value: TypeFilter; label: string }[]
         ).map((chip) => {
           const activeChip = filters.type === chip.value;
@@ -49,7 +49,7 @@ export function Filters({ filters, onChange, onReset, active }: FiltersProps): J
               type="button"
               aria-pressed={activeChip}
               onClick={() => set('type', chip.value)}
-              className={`press inline-flex items-center rounded-full px-gutter-lg py-gutter-sm min-h-[44px] font-label text-label-md ${
+              className={`press inline-flex items-center rounded-md px-3 py-gutter-sm min-h-[44px] font-label text-label-md ${
                 activeChip
                   ? 'bg-mint-sage text-ink-primary border-2 border-ink-primary shadow-comic-sm'
                   : 'bg-transparent text-ink-secondary border-2 border-transparent hover:bg-mint-cream'
@@ -106,7 +106,7 @@ export function Filters({ filters, onChange, onReset, active }: FiltersProps): J
           disabled={!active}
           className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-sm text-label-md"
         >
-          <Icon name="filter_alt_off" className="text-title-md" />
+          <Icon name="filter_off" className="text-title-md" />
           Reset filters
         </button>
       </div>

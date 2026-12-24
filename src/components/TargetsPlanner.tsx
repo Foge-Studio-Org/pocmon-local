@@ -34,11 +34,11 @@ export function TargetsPlanner({ plans, onAdd, onUpdate, onRemove }: TargetsPlan
     <div className="flex flex-col gap-gutter-lg">
       {plans.length > 1 && totalRemaining > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg bg-ink-primary text-surface-paper border-2 border-ink-primary shadow-comic-sm p-gutter-lg">
-          <span className="font-label text-label-md uppercase tracking-wide opacity-80">
+          <span className="font-label text-label-md opacity-80">
             All {plans.length} targets
           </span>
           <span className="font-mono text-body-md tabular-nums">
-            {formatINR(totalDaily)}/day · {formatINR(totalRemaining)} to go
+            {formatINR(totalDaily)} a day, {formatINR(totalRemaining)} left
           </span>
         </div>
       )}
@@ -50,7 +50,7 @@ export function TargetsPlanner({ plans, onAdd, onUpdate, onRemove }: TargetsPlan
           </span>
           <h3 className="font-display text-title-md text-ink-primary">No targets yet</h3>
           <p className="font-body text-body-md text-ink-secondary max-w-xs">
-            Add something you're saving up for and we'll work out how much to set aside each day.
+            Add something you are saving for to see how much to put aside each day.
           </p>
         </div>
       )}
@@ -116,12 +116,12 @@ function TargetCard({ plan, onUpdate, onRemove }: TargetCardProps): JSX.Element 
   }
 
   const statusLine = plan.reached
-    ? `Saved enough — ${formatINR(target.amount)} set aside 🎉`
+    ? 'Your balance covers this target'
     : plan.overdue
-      ? `Deadline ${formatDate(target.targetDate)} passed — ${formatINR(plan.remaining)} still to go.`
+      ? `${formatDate(target.targetDate)} has passed, ${formatINR(plan.remaining)} left`
       : plan.daysRemaining <= 0
-        ? `Due today — ${formatINR(plan.remaining)} to go.`
-        : `by ${formatDate(target.targetDate)} · ${plan.daysRemaining} ${plan.daysRemaining === 1 ? 'day' : 'days'} left`;
+        ? `Due today, ${formatINR(plan.remaining)} left`
+        : `By ${formatDate(target.targetDate)}, ${plan.daysRemaining} ${plan.daysRemaining === 1 ? 'day' : 'days'} left`;
 
   return (
     <li className="comic-card p-gutter-lg flex flex-col gap-gutter-md">
@@ -139,7 +139,7 @@ function TargetCard({ plan, onUpdate, onRemove }: TargetCardProps): JSX.Element 
             <span className="font-headline text-headline-sm tabular-nums text-ink-primary leading-none">
               {formatINR(plan.dailyNeeded)}
             </span>
-            <span className="font-label text-label-sm text-ink-secondary">/ day</span>
+            <span className="font-label text-label-sm text-ink-secondary">a day</span>
           </div>
         )}
       </div>
@@ -162,14 +162,14 @@ function TargetCard({ plan, onUpdate, onRemove }: TargetCardProps): JSX.Element 
 
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm font-body text-body-sm text-ink-secondary">
         <span className="tabular-nums font-label text-label-md text-ink-primary">
-          {formatINR(plan.saved)} / {formatINR(target.amount)} · {Math.round(plan.percent)}%
+          {formatINR(plan.saved)} of {formatINR(target.amount)}
         </span>
         <div className="flex items-center gap-gutter-xs">
           <button
             type="button"
             onClick={() => setEditing(true)}
             aria-label={`Edit ${target.label}`}
-            className="press comic-badge rounded-full w-8 h-8 bg-surface-paper text-ink-primary shadow-comic-sm"
+            className="press inline-flex items-center justify-center rounded-md w-11 h-11 text-ink-secondary hover:bg-light-surface-variant hover:text-light-primary"
           >
             <Icon name="edit" className="text-title-md" />
           </button>
@@ -177,7 +177,7 @@ function TargetCard({ plan, onUpdate, onRemove }: TargetCardProps): JSX.Element 
             type="button"
             onClick={() => onRemove(target.id)}
             aria-label={`Remove ${target.label}`}
-            className="press comic-badge rounded-full w-8 h-8 bg-ink-primary text-mint-cream shadow-comic-sm"
+            className="press inline-flex items-center justify-center rounded-md w-11 h-11 text-ink-secondary hover:bg-light-error-container hover:text-light-error"
           >
             <Icon name="delete" className="text-title-md" />
           </button>
@@ -188,14 +188,23 @@ function TargetCard({ plan, onUpdate, onRemove }: TargetCardProps): JSX.Element 
 }
 
 interface TargetFormBlockProps {
-  title: string;
+  /** Left out where the form already has a heading around it. */
+  title?: string;
   initial: TargetForm;
   submitLabel: string;
+  cancelLabel?: string;
   onSubmit: (draft: TargetDraft) => void;
   onCancel: () => void;
 }
 
-function TargetFormBlock({ title, initial, submitLabel, onSubmit, onCancel }: TargetFormBlockProps): JSX.Element {
+export function TargetFormBlock({
+  title,
+  initial,
+  submitLabel,
+  cancelLabel = 'Cancel',
+  onSubmit,
+  onCancel,
+}: TargetFormBlockProps): JSX.Element {
   const [form, setForm] = useState<TargetForm>(initial);
   const [errors, setErrors] = useState<FieldErrors<GoalInput>>({});
 
@@ -211,9 +220,9 @@ function TargetFormBlock({ title, initial, submitLabel, onSubmit, onCancel }: Ta
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-col gap-gutter-md rounded-lg bg-mint-cream border-2 border-ink-primary shadow-comic-sm p-gutter-lg"
+      className={`flex flex-col gap-gutter-md ${title ? 'rounded-lg bg-mint-cream border-2 border-ink-primary shadow-comic-sm p-gutter-lg' : ''}`}
     >
-      <span className="font-label text-label-lg text-ink-primary">{title}</span>
+      {title && <span className="font-label text-label-lg text-ink-primary">{title}</span>}
 
       <label className="flex flex-col gap-gutter-xs">
         <span className="font-label text-label-md text-ink-secondary">What are you saving for?</span>
@@ -268,7 +277,7 @@ function TargetFormBlock({ title, initial, submitLabel, onSubmit, onCancel }: Ta
         </label>
       </div>
 
-      <div className="flex items-center gap-gutter-sm">
+      <div className="flex flex-wrap items-center gap-gutter-sm">
         <button
           type="submit"
           className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
@@ -281,7 +290,7 @@ function TargetFormBlock({ title, initial, submitLabel, onSubmit, onCancel }: Ta
           onClick={onCancel}
           className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-md text-label-md min-h-[44px]"
         >
-          Cancel
+          {cancelLabel}
         </button>
       </div>
     </form>

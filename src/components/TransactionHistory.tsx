@@ -19,9 +19,9 @@ export function TransactionHistory({
   if (totalCount === 0) {
     return (
       <EmptyState
-        icon="receipt_long"
+        icon="receipt"
         title="No transactions yet"
-        message="Add your first entry above to start building your history."
+        message="Entries you add will appear here."
       />
     );
   }
@@ -29,21 +29,21 @@ export function TransactionHistory({
   if (transactions.length === 0) {
     return (
       <EmptyState
-        icon="search_off"
-        title="Nothing matches"
-        message="No records match these filters. Try widening your search or reset the filters."
+        icon="search"
+        title="No matching entries"
+        message="Change or reset the filters to see more."
       />
     );
   }
 
   return (
-    <ul className="flex flex-col gap-gutter-md">
+    <ul className="flex flex-col border-t border-light-outline">
       {transactions.map((t) => {
         const incoming = t.type === 'in';
         return (
           <li
             key={t.id}
-            className="flex items-center gap-gutter-md comic-card p-gutter-md"
+            className="flex items-center gap-gutter-sm sm:gap-gutter-md border-b border-light-outline py-gutter-md last:border-0"
           >
             <span
               className="comic-badge w-10 h-10 shrink-0"
@@ -54,11 +54,11 @@ export function TransactionHistory({
             </span>
 
             <div className="flex flex-col min-w-0 flex-1">
-              <span className="font-display text-title-md text-ink-primary truncate">
+              <span className="font-display text-title-md text-ink-primary break-words">
                 {t.note && t.note.length > 0 ? t.note : t.category}
               </span>
-              <span className="font-mono text-label-sm text-ink-secondary truncate tabular-nums">
-                {t.category} · {weekdayShort(t.date)} {formatDate(t.date)}
+              <span className="font-mono text-label-sm text-ink-secondary tabular-nums">
+                {t.category}, {weekdayShort(t.date)} {formatDate(t.date)}
               </span>
             </div>
 
@@ -67,12 +67,12 @@ export function TransactionHistory({
               {formatINR(t.amount)}
             </span>
 
-            <div className="flex items-center gap-gutter-xs shrink-0">
+            <div className="flex items-center shrink-0 -mr-gutter-sm">
               <button
                 type="button"
                 onClick={() => onEdit(t)}
                 aria-label={`Edit ${t.category} transaction`}
-                className="press comic-badge rounded-full w-9 h-9 bg-surface-paper text-ink-primary shadow-comic-sm"
+                className="press inline-flex items-center justify-center rounded-md w-9 h-11 text-ink-secondary hover:bg-light-surface-variant hover:text-light-primary"
               >
                 <Icon name="edit" className="text-title-md" />
               </button>
@@ -80,7 +80,7 @@ export function TransactionHistory({
                 type="button"
                 onClick={() => onDelete(t)}
                 aria-label={`Delete ${t.category} transaction`}
-                className="press comic-badge rounded-full w-9 h-9 bg-ink-primary text-mint-cream shadow-comic-sm"
+                className="press inline-flex items-center justify-center rounded-md w-9 h-11 text-ink-secondary hover:bg-light-error-container hover:text-light-error"
               >
                 <Icon name="delete" className="text-title-md" />
               </button>

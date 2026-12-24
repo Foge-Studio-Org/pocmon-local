@@ -19,7 +19,7 @@ export function Charts({ breakdown, totalOut }: ChartsProps): JSX.Element {
     return (
       <div className="flex flex-col items-center justify-center gap-gutter-md py-section text-center">
         <span className="comic-badge rounded-full w-14 h-14 bg-mint-cream text-ink-primary shadow-comic-sm">
-          <Icon name="donut_large" className="text-headline-md" />
+          <Icon name="donut" className="text-headline-md" />
         </span>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-xs">
           No spending logged yet. Add a “Money out” entry to see your category
@@ -30,8 +30,7 @@ export function Charts({ breakdown, totalOut }: ChartsProps): JSX.Element {
   }
 
   // Build cumulative arc offsets for the donut. Each segment is trimmed by a
-  // small gap so the ink base ring shows through as a crisp separator — this
-  // keeps adjacent palette tones (even cream) clearly distinct.
+  // small gap so the card shows through and neighbouring blues stay distinct.
   const GAP = breakdown.length > 1 ? 4 : 0;
   let offset = 0;
   const segments = breakdown.map((entry) => {
@@ -62,31 +61,6 @@ export function Charts({ breakdown, totalOut }: ChartsProps): JSX.Element {
           aria-label="Spending by category donut chart"
         >
           <g transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
-            <circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={RADIUS}
-              fill="none"
-              stroke="#202734"
-              strokeWidth={STROKE}
-            />
-            {/* Crisp ink ring around the donut. */}
-            <circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={RADIUS + STROKE / 2}
-              fill="none"
-              stroke="#202734"
-              strokeWidth={2}
-            />
-            <circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={RADIUS - STROKE / 2}
-              fill="none"
-              stroke="#202734"
-              strokeWidth={2}
-            />
             {segments.map((seg) => (
               <circle
                 key={seg.entry.category}
@@ -129,7 +103,7 @@ export function Charts({ breakdown, totalOut }: ChartsProps): JSX.Element {
                 <span className="truncate">{entry.category}</span>
               </span>
               <span className="font-mono text-mono-sm tabular-nums text-light-on-surface-variant whitespace-nowrap shrink-0">
-                {formatINR(entry.total)} · {Math.round(entry.percent)}%
+                {formatINR(entry.total)} ({Math.round(entry.percent)}%)
               </span>
             </div>
             <div className="h-3 rounded-full bg-surface-paper border-2 border-ink-primary overflow-hidden">

@@ -1,8 +1,10 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
+  deleteUser,
   getAuth,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   signInWithPopup,
   signOut,
   type User,
@@ -11,9 +13,13 @@ import {
   doc,
   getDoc,
   getFirestore,
+  runTransaction,
   setDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import type { FinanceData, UserAccount } from '../types';
+import { toISODate } from './format';
+import { EMPTY_DATA, same } from './merge';
 import { normalizeFinanceData } from './storage';
 
 const firebaseConfig = {
@@ -58,10 +64,55 @@ export function subscribeToFirebaseAuth(
   return onAuthStateChanged(firebaseAuth, callback, onError);
 }
 
+export class AccountDeletedError extends Error {}
+
+/**
+ * Fail if this account was deleted. Another device can still write to the cloud for up to an
+ * hour after that, and nobody could reach or delete what it writes.
+ */
+async function requireAccount(userId: string): Promise<void> {
+  const user = firebaseAuth?.currentUser;
+  if (user?.uid !== userId) throw new Error('You are signed out.');
+  try {
+    await user.reload();
+  } catch (error) {
+    // Firebase signs the person out itself on this code, which it also uses for a session that ended.
+    if ((error as { code?: string }).code === 'auth/user-token-expired') {
+      throw new AccountDeletedError('Your session has ended. Sign in again.');
+    }
+    // A plain Error, because an Auth error thrown inside a transaction stops Firestore until a reload.
+    throw new Error(error instanceof Error ? error.message : 'Your account could not be checked.');
+  }
+}
+
+/** Always shows the account list, so a shared browser never opens the last person's account. */
+function googleProvider(): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
+}
+
 export async function signInWithGooglePopup(): Promise<User> {
   if (!firebaseAuth) throw new Error('Firebase is not configured.');
-  const result = await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+  const result = await signInWithPopup(firebaseAuth, googleProvider());
   return result.user;
+}
+
+/** Delete the signed-in person's profile and entries, both or neither. */
+export async function deleteCloudData(): Promise<void> {
+  const user = firebaseAuth?.currentUser;
+  if (!user) throw new Error('Sign in again to delete your account.');
+  // Firebase deletes an account only after a recent sign-in, so get that before removing any data.
+  await reauthenticateWithPopup(user, googleProvider());
+  const batch = writeBatch(requireFirestore());
+  batch.delete(financeDocument(user.uid));
+  batch.delete(userDocument(user.uid));
+  await batch.commit();
+}
+
+/** Delete the sign-in record. Call this after `deleteCloudData`. */
+export async function deleteSignInRecord(): Promise<void> {
+  if (firebaseAuth?.currentUser) await deleteUser(firebaseAuth.currentUser);
 }
 
 export async function signOutFromFirebase(): Promise<void> {
@@ -74,6 +125,7 @@ export function googleAccount(user: User): UserAccount {
     id: user.uid,
     name: user.displayName || user.email?.split('@')[0] || 'Pocmon user',
     email: user.email ?? '',
+    ...(user.metadata.creationTime ? { joined: toISODate(new Date(user.metadata.creationTime)) } : {}),
     authProvider: 'google',
     isDemo: false,
     onboarded: false,
@@ -99,6 +151,7 @@ export async function saveCloudUserProfile(
   userId: string,
   profile: Partial<Pick<UserAccount, 'name' | 'country' | 'dob' | 'phone' | 'onboarded'>>,
 ): Promise<void> {
+  await requireAccount(userId);
   await setDoc(userDocument(userId), profile, { merge: true });
 }
 
@@ -106,36 +159,21 @@ function financeDocument(userId: string) {
   return doc(requireFirestore(), 'users', userId, 'finance', 'data');
 }
 
-export async function loadCloudFinanceData(userId: string): Promise<FinanceData | null> {
-  const snapshot = await getDoc(financeDocument(userId));
-  return snapshot.exists() ? normalizeFinanceData(snapshot.data().data) : null;
-}
-
-export async function saveCloudFinanceData(userId: string, data: FinanceData): Promise<void> {
-  await setDoc(financeDocument(userId), { data, updatedAt: Date.now() });
-}
-
-export function mergeFinanceData(cloud: FinanceData, local: FinanceData): FinanceData {
-  const mergeById = <T extends { id: string }>(cloudRows: T[], localRows: T[]): T[] => {
-    const rows = new Map(localRows.map((row) => [row.id, row]));
-    for (const row of cloudRows) rows.set(row.id, row);
-    return [...rows.values()];
-  };
-  return {
-    transactions: mergeById(cloud.transactions, local.transactions),
-    promises: mergeById(cloud.promises, local.promises),
-    targets: mergeById(cloud.targets, local.targets),
-    goal: local.goal ?? cloud.goal,
-    budget: local.budget ?? cloud.budget,
-  };
-}
-
-export function hasFinanceData(data: FinanceData): boolean {
-  return (
-    data.transactions.length > 0 ||
-    data.goal !== null ||
-    data.budget !== null ||
-    data.promises.length > 0 ||
-    data.targets.length > 0
-  );
+/**
+ * Read the newest cloud copy, or null if there is none, and save what `change` makes of it.
+ * It runs again if another device saves at the same time, so nothing is overwritten unseen.
+ */
+export async function syncCloudFinanceData(
+  userId: string,
+  change: (cloud: FinanceData | null) => FinanceData,
+): Promise<FinanceData> {
+  const document = financeDocument(userId);
+  return runTransaction(requireFirestore(), async (transaction) => {
+    const snapshot = await transaction.get(document);
+    const cloud = snapshot.exists() ? normalizeFinanceData(snapshot.data().data) : null;
+    if (!cloud) await requireAccount(userId);
+    const next = change(cloud);
+    if (!same(next, cloud ?? EMPTY_DATA)) transaction.set(document, { data: next, updatedAt: Date.now() });
+    return next;
+  });
 }

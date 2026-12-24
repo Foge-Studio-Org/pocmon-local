@@ -1,18 +1,23 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Badge, FinanceData, UserAccount } from '../../types';
 import { COUNTRY_NAMES, currencyForCountry } from '../../utils/currency';
 import type { UseAuth } from '../../hooks/useAuth';
+import { Modal } from '../ui/Modal';
 import { SectionCard } from '../ui/SectionCard';
+import { Coin } from '../ui/Coin';
 import { Icon } from '../ui/Icon';
 import { Badges } from '../Badges';
-import { ageFromISO, currencySymbol, formatLongDate, todayISO } from '../../utils/format';
+import { ageFromISO, currencySymbol, formatLongDate, formatMonthYear, parseISODate, todayISO } from '../../utils/format';
+import { downloadFile } from '../../utils/download';
+import { firstNameOf } from '../../utils/greeting';
 
 interface ProfileViewProps {
   user: UserAccount;
   auth: UseAuth;
   badges: Badge[];
   financeData: FinanceData;
+  onSignOut: () => Promise<void>;
   onPrivacy: () => void;
   onTerms: () => void;
   theme: 'light' | 'dark';
@@ -21,11 +26,12 @@ interface ProfileViewProps {
 
 function accountKind(user: UserAccount): string {
   if (user.isDemo) return 'Demo account';
+  if (user.authProvider === 'google') return 'Google account';
   if (user.email) return 'Email account';
-  return 'Local profile';
+  return 'This device only';
 }
 
-export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerms, theme, onToggleTheme }: ProfileViewProps): JSX.Element {
+export function ProfileView({ user, auth, badges, financeData, onSignOut, onPrivacy, onTerms, theme, onToggleTheme }: ProfileViewProps): JSX.Element {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user.name);
   const [country, setCountry] = useState(user.country ?? '');
@@ -34,6 +40,10 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Once a date of birth is recorded it can't be changed.
   const dobLocked = Boolean(user.dob);
@@ -71,6 +81,7 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
 
   const currency = country ? currencyForCountry(country) : null;
   const age = user.dob ? ageFromISO(user.dob) : null;
+  const joined = user.joined ? parseISODate(user.joined) : null;
 
   const connectGoogle = async (): Promise<void> => {
     setConnecting(true);
@@ -80,38 +91,55 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
     setConnecting(false);
   };
 
+  const downloadData = (): void => {
+    // Undefined fields are left out of the file, so the password hash stays here.
+    const contents = JSON.stringify({ profile: { ...user, passwordHash: undefined }, ...financeData }, null, 2);
+    downloadFile(`pocmon-${todayISO()}.json`, contents, 'application/json');
+  };
+
+  const closeDelete = useCallback((): void => setConfirmingDelete(false), []);
+
+  const deleteAccount = async (): Promise<void> => {
+    setDeleting(true);
+    setDeleteError(null);
+    const result = await auth.deleteAccount();
+    if (!result.ok) setDeleteError(result.error ?? 'Your account was not deleted.');
+    setDeleting(false);
+  };
+
   return (
     <div className="flex flex-col gap-gutter-xl">
-      <SectionCard title="Your profile" icon="account_circle">
-        <div className="flex items-center gap-gutter-lg">
-          <span className="comic-badge w-16 h-16 rounded-full bg-mint-sage text-ink-primary shrink-0 font-display text-headline-md">
-            {user.name.charAt(0).toUpperCase()}
-          </span>
-          <div className="flex flex-col min-w-0">
+      <SectionCard title="Your profile" icon="person">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-gutter-lg">
+          <Coin name={firstNameOf(user.name)} detail={joined ? formatMonthYear(joined) : undefined} className="w-36 h-36" />
+          <div className="flex flex-col min-w-0 max-w-full">
             <span className="font-display text-headline-sm text-ink-primary truncate">{user.name}</span>
             <span className="font-mono text-body-sm text-ink-secondary truncate">
               {user.email || 'No email on this profile'}
             </span>
+            {joined && (
+              <span className="font-body text-body-sm text-ink-secondary">With Pocmon since {formatMonthYear(joined)}</span>
+            )}
             <span className="mt-gutter-xs inline-flex items-center gap-gutter-xs self-start comic-badge rounded-full bg-mint-cream text-ink-primary px-gutter-md py-gutter-xs font-label text-label-sm">
-              <Icon name="badge" className="text-body-md" />
+              <Icon name="id_card" className="text-body-md" />
               {accountKind(user)}
             </span>
           </div>
         </div>
       </SectionCard>
 
-      <SectionCard title="Appearance" icon={theme === 'dark' ? 'light_mode' : 'dark_mode'}>
+      <SectionCard title="Appearance" icon={theme === 'dark' ? 'sun' : 'moon'}>
         <button
           type="button"
           onClick={onToggleTheme}
           className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
         >
-          <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} className="text-title-md" />
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} className="text-title-md" />
           Switch to {theme === 'dark' ? 'light' : 'dark'} mode
         </button>
       </SectionCard>
 
-      <SectionCard title="Edit details" icon="manage_accounts">
+      <SectionCard title="Personal details" icon="id_card">
         {editing ? (
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
             <label className="flex flex-col gap-gutter-xs">
@@ -132,7 +160,7 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
                   Country
                   {currency && (
                     <span className="text-ink-primary">
-                      {' '}· {currency} ({currencySymbol(currency)})
+                      {', '}{currency} ({currencySymbol(currency)})
                     </span>
                   )}
                 </span>
@@ -197,7 +225,7 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
                 type="submit"
                 className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
               >
-                <Icon name="save" className="text-title-md" />
+                <Icon name="check" className="text-title-md" />
                 Save changes
               </button>
               <button
@@ -220,7 +248,7 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
                 label="Country"
                 value={
                   user.country
-                    ? `${user.country} · ${currencyForCountry(user.country)} (${currencySymbol(currencyForCountry(user.country))})`
+                    ? `${user.country}, ${currencyForCountry(user.country)} (${currencySymbol(currencyForCountry(user.country))})`
                     : 'Not set'
                 }
               />
@@ -251,16 +279,17 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
         )}
       </SectionCard>
 
-      <SectionCard title="Milestones & badges" icon="military_tech">
+      <SectionCard title="Badges" icon="medal">
         <Badges badges={badges} />
       </SectionCard>
 
       {user.authProvider !== 'google' && (
-        <SectionCard title="Sync across devices" icon="cloud_sync">
+        <SectionCard title="Sync across devices" icon="cloud">
           <div className="flex flex-col items-start gap-gutter-md">
             <p className="font-body text-body-md text-ink-secondary">
-              Connect Google to keep your finance data available on your other devices.
-              Your local data will be imported automatically only if the cloud account is empty.
+              Connect a Google account to see your entries on your other devices. If that account
+              already has entries, you can choose which to keep. Your email account also stays in this
+              browser with a copy of the entries, until you sign in to it and delete it.
             </p>
             {error && (
               <p role="alert" className="font-body text-body-sm text-ink-primary bg-mint-cream border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm">
@@ -274,11 +303,11 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
               className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Icon name="login" className="text-title-md" />
-              {connecting ? 'Connecting…' : 'Connect Google & sync'}
+              {connecting ? 'Connecting…' : 'Connect Google account'}
             </button>
             {!auth.firebaseConfigured && (
               <p className="font-body text-body-sm text-ink-secondary">
-                Add your Firebase project settings to enable Google sync.
+                Google sync is not available right now.
               </p>
             )}
           </div>
@@ -287,9 +316,70 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
 
       {user.authProvider === 'google' && (
         <p className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
-          <Icon name="cloud_done" className="text-title-md" />
+          <Icon name="cloud" className="text-title-md" />
           Google account connected
         </p>
+      )}
+
+      <SectionCard title="Your data" icon="shield">
+        <p className="font-body text-body-md text-ink-secondary">
+          Download a copy of your profile, entries and plans, or delete your account.
+        </p>
+        <div className="flex flex-wrap gap-gutter-md">
+          <button
+            type="button"
+            onClick={downloadData}
+            className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
+          >
+            <Icon name="arrow_downward" className="text-title-md" />
+            Download my data
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError(null);
+              setConfirmingDelete(true);
+            }}
+            className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px] text-light-error"
+          >
+            <Icon name="delete" className="text-title-md" />
+            Delete account
+          </button>
+        </div>
+      </SectionCard>
+
+      {confirmingDelete && (
+        <Modal title="Delete your account?" onClose={closeDelete}>
+          <p className="font-body text-body-md text-ink-secondary">
+            {user.authProvider === 'google'
+              ? 'This deletes the profile and entries of this Google account from the cloud and from this browser. If you connected it from an email account, that account keeps its own copy here until you sign in to it and delete it too. Google will ask you to choose your account first.'
+              : 'This deletes your profile and all of your entries from this browser. Other accounts here are not affected.'}{' '}
+            It cannot be undone.
+          </p>
+          {deleteError && (
+            <p role="alert" className="font-body text-body-sm text-ink-primary bg-mint-cream border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm">
+              {deleteError}
+            </p>
+          )}
+          <div className="flex flex-wrap justify-end gap-gutter-sm">
+            <button
+              type="button"
+              onClick={closeDelete}
+              disabled={deleting}
+              className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void deleteAccount()}
+              disabled={deleting}
+              className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px] text-light-error disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {deleting ? 'Deleting…' : 'Delete account'}
+            </button>
+          </div>
+        </Modal>
       )}
 
       <div className="flex flex-wrap items-center gap-gutter-md">
@@ -311,11 +401,15 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerm
         </button>
         <button
           type="button"
-          onClick={() => auth.signOut()}
-          className="comic-btn press self-start bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+          onClick={() => {
+            setSigningOut(true);
+            void onSignOut().finally(() => setSigningOut(false));
+          }}
+          disabled={signingOut}
+          className="comic-btn press self-start bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px] disabled:opacity-60"
         >
           <Icon name="logout" className="text-title-md" />
-          Log out
+          {signingOut ? 'Logging out…' : 'Log out'}
         </button>
       </div>
     </div>

@@ -4,7 +4,6 @@ import { StatCard } from '../ui/StatCard';
 import { SectionCard } from '../ui/SectionCard';
 import { Charts } from '../Charts';
 import { GoalTracker } from '../GoalTracker';
-import { Streak } from '../Streak';
 import { TransactionListModal } from '../TransactionListModal';
 import { formatINR, parseISODate, todayISO, toISODate } from '../../utils/format';
 
@@ -245,7 +244,7 @@ export function OverviewView({ stats, transactions, goal, onSaveGoal }: Overview
         <StatCard
           label="Current balance in pocket"
           value={formatINR(summary.balance)}
-          icon="account_balance_wallet"
+          icon="purse"
           accent="charcoal"
           hint={summary.balanceHint}
           onClick={() => setOpen('balance')}
@@ -269,7 +268,7 @@ export function OverviewView({ stats, transactions, goal, onSaveGoal }: Overview
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-gutter-xl items-start">
-        <SectionCard title="Spending by category" icon="donut_large">
+        <SectionCard title="Spending by category" icon="donut">
           <Charts breakdown={stats.categoryBreakdown} totalOut={stats.totalOut} />
         </SectionCard>
 
@@ -277,10 +276,6 @@ export function OverviewView({ stats, transactions, goal, onSaveGoal }: Overview
           <GoalTracker goal={goal} progress={stats.goal} onSave={onSaveGoal} />
         </SectionCard>
       </div>
-
-      <SectionCard title="No-spend streak" icon="local_fire_department">
-        <Streak days={stats.noSpendStreak} transactions={transactions} />
-      </SectionCard>
 
       {meta && (
         <TransactionListModal

@@ -9,7 +9,7 @@ interface SectionCardProps {
   className?: string;
 }
 
-/** Comic paper panel: 2px ink border, hard offset shadow, Biski header. */
+/** Bordered panel with an icon and title. */
 export function SectionCard({
   title,
   icon,
@@ -19,15 +19,11 @@ export function SectionCard({
 }: SectionCardProps): JSX.Element {
   return (
     <section
-      className={`comic-card p-gutter-xl flex flex-col gap-gutter-lg ${className ?? ''}`}
+      className={`comic-card p-5 sm:p-gutter-xl flex flex-col gap-gutter-lg ${className ?? ''}`}
     >
       <header className="flex items-center justify-between gap-gutter-md">
         <h2 className="flex items-center gap-gutter-sm font-display text-headline-sm text-ink-primary">
-          {icon && (
-            <span className="comic-badge w-10 h-10 bg-mint-cream text-ink-primary shrink-0">
-              <Icon name={icon} className="text-title-md" />
-            </span>
-          )}
+          {icon && <Icon name={icon} className="text-title-md text-light-primary" />}
           {title}
         </h2>
         {action}

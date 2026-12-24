@@ -2,13 +2,45 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Each Google account has exactly two documents: its profile and its entries.
     match /users/{userId} {
-      allow read, create, update, delete: if request.auth != null
-        && request.auth.uid == userId;
+      function isOwner() {
+        // The app signs in with Google only, so refuse any other method enabled by mistake.
+        return request.auth != null && request.auth.uid == userId
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
 
-      match /finance/{document=**} {
-        allow read, write: if request.auth != null
-          && request.auth.uid == userId;
+      function isShortText(value) {
+        return value is string && value.size() <= 200;
+      }
+
+      function isProfile(profile) {
+        return profile.keys().hasOnly(['name', 'country', 'dob', 'phone', 'onboarded'])
+          && isShortText(profile.get('name', ''))
+          && isShortText(profile.get('country', ''))
+          && isShortText(profile.get('dob', ''))
+          && isShortText(profile.get('phone', ''))
+          && profile.get('onboarded', false) is bool;
+      }
+
+      // Firestore itself refuses a document over 1 MiB.
+      function isFinance(finance) {
+        return finance.keys().hasOnly(['data', 'updatedAt'])
+          && finance.updatedAt is number
+          && finance.data.keys().hasOnly(['transactions', 'goal', 'budget', 'promises', 'targets'])
+          && finance.data.transactions is list && finance.data.transactions.size() <= 10000
+          && finance.data.promises is list && finance.data.promises.size() <= 5000
+          && finance.data.targets is list && finance.data.targets.size() <= 1000
+          && (finance.data.goal == null || finance.data.goal is map)
+          && (finance.data.budget == null || finance.data.budget is map);
+      }
+
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && isProfile(request.resource.data);
+
+      match /finance/data {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner() && isFinance(request.resource.data);
       }
     }
   }

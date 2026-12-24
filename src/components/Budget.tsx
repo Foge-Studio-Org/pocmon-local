@@ -10,6 +10,8 @@ interface BudgetProps {
   budget: BudgetSettings | null;
   status: BudgetStatus;
   onSave: (budget: BudgetSettings) => void;
+  /** Shows "Skip for now" beside the save button. */
+  onSkip?: () => void;
 }
 
 const STATE_META: Record<BudgetState, { label: string; bar: string; chip: string; icon: string }> =
@@ -21,10 +23,10 @@ const STATE_META: Record<BudgetState, { label: string; bar: string; chip: string
       icon: 'check_circle',
     },
     warning: {
-      label: 'Watch it',
+      label: 'Near limit',
       bar: 'bg-warning',
       chip: 'bg-ink-secondary text-surface-paper border-2 border-ink-primary',
-      icon: 'running_with_errors',
+      icon: 'history',
     },
     exceeded: {
       label: 'Over budget',
@@ -35,7 +37,7 @@ const STATE_META: Record<BudgetState, { label: string; bar: string; chip: string
     unset: { label: '', bar: '', chip: '', icon: '' },
   };
 
-export function Budget({ budget, status, onSave }: BudgetProps): JSX.Element {
+export function Budget({ budget, status, onSave, onSkip }: BudgetProps): JSX.Element {
   const [editing, setEditing] = useState(!budget);
   const [input, setInput] = useState<BudgetInput>({
     monthlyLimit: budget ? String(budget.monthlyLimit) : '',
@@ -71,7 +73,9 @@ export function Budget({ budget, status, onSave }: BudgetProps): JSX.Element {
               className={`inline-flex items-center gap-gutter-xs rounded-full px-gutter-md py-gutter-xs font-label text-label-md ${meta.chip}`}
             >
               <Icon name={meta.icon} className="text-body-md" />
-              {meta.label}
+              {status.state === 'exceeded' && Math.round(status.remaining * 100) >= 0
+                ? 'Limit reached'
+                : meta.label}
             </span>
           </div>
 
@@ -117,7 +121,7 @@ export function Budget({ budget, status, onSave }: BudgetProps): JSX.Element {
               </span>
             )}
           </label>
-          <div className="flex items-center gap-gutter-sm">
+          <div className="flex flex-wrap items-center gap-gutter-sm">
             <button
               type="submit"
               className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
@@ -125,13 +129,13 @@ export function Budget({ budget, status, onSave }: BudgetProps): JSX.Element {
               <Icon name="check" className="text-title-md" />
               Save budget
             </button>
-            {budget && (
+            {(budget || onSkip) && (
               <button
                 type="button"
-                onClick={() => setEditing(false)}
-                className="comic-btn press bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+                onClick={onSkip ?? (() => setEditing(false))}
+                className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-md text-label-md min-h-[44px]"
               >
-                Cancel
+                {onSkip ? 'Skip for now' : 'Cancel'}
               </button>
             )}
           </div>

@@ -8,7 +8,7 @@ interface ModalProps {
   children: ReactNode;
 }
 
-/** Centered comic dialog on desktop, slide-up comic bottom sheet on mobile. */
+/** Centred dialog on desktop, bottom sheet on mobile. */
 export function Modal({ title, onClose, children }: ModalProps): JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -24,7 +24,8 @@ export function Modal({ title, onClose, children }: ModalProps): JSX.Element {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink-primary/40 p-0 sm:p-gutter-xl"
+      // Above the storage and notification notices, which would hide the buttons on a phone.
+      className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center bg-ink-primary/40 p-0 sm:p-gutter-xl"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -40,7 +41,7 @@ export function Modal({ title, onClose, children }: ModalProps): JSX.Element {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="press comic-badge rounded-full w-10 h-10 bg-surface-paper text-ink-primary shadow-comic-sm"
+            className="comic-btn press w-11 h-11 shrink-0"
           >
             <Icon name="close" className="text-headline-sm" />
           </button>

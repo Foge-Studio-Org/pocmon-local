@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { UseAuth, AuthResult } from '../hooks/useAuth';
 import { COUNTRY_NAMES, currencyForCountry } from '../utils/currency';
-import { currencySymbol, todayISO } from '../utils/format';
+import { currencySymbol } from '../utils/format';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './ui/Icon';
 
@@ -12,21 +12,22 @@ interface AuthPageProps {
   onDone?: () => void;
   /** When provided, shows a Back control to return to the home page. */
   onCancel?: () => void;
+  /** Open the Privacy Policy or the Terms & Conditions. */
+  onLegal: (page: 'privacy' | 'terms') => void;
   /** Which tab the form opens on. */
   initialMode?: Mode;
 }
 
 type Mode = 'in' | 'up';
 
-export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPageProps): JSX.Element {
+export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }: AuthPageProps): JSX.Element {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [country, setCountry] = useState('');
-  const [dob, setDob] = useState('');
-  const [phone, setPhone] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,12 +41,15 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
       } else if (result.notice) {
         setNotice(result.notice);
       } else {
-        setError(result.error ?? 'Something went wrong.');
+        setError(result.error ?? 'Sign-in did not work. Please try again.');
       }
     } finally {
       setBusy(false);
     }
   };
+
+  const askToAgree = (): void =>
+    setError('Tick the box to agree to the terms and policy. If you are under 18, your parent or guardian must agree too.');
 
   const handleSubmit = (event: FormEvent): void => {
     event.preventDefault();
@@ -60,11 +64,11 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
         setError('Please choose your country.');
         return;
       }
-      if (!dob) {
-        setError('Please enter your date of birth.');
+      if (!agreed) {
+        askToAgree();
         return;
       }
-      void finish(auth.signUp({ name, email, password, country, dob, phone }));
+      void finish(auth.signUp({ name, email, password, country }));
     } else {
       void finish(auth.signIn({ email, password }));
     }
@@ -73,6 +77,10 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
   const handleGoogleSignIn = (): void => {
     setError(null);
     setNotice(null);
+    if (mode === 'up' && !agreed) {
+      askToAgree();
+      return;
+    }
     void finish(auth.signInWithGoogle());
   };
 
@@ -104,13 +112,13 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
             </h2>
             <p className="font-body text-body-md text-ink-secondary">
               {mode === 'in'
-                ? 'Sign in to pick up where you left off.'
-                : 'Sign up to start tracking your money.'}
+                ? 'Sign in to see your balance and entries.'
+                : 'Your country sets the currency you see.'}
             </p>
           </div>
 
           {/* Sign in / Sign up toggle */}
-          <div className="grid grid-cols-2 gap-gutter-xs rounded-full bg-surface-paper border-2 border-ink-primary shadow-comic-sm p-1">
+          <div className="grid grid-cols-2 gap-gutter-xs rounded-lg bg-surface-paper border-2 border-ink-primary shadow-comic-sm p-1">
             {(
               [
                 { value: 'in', label: 'Sign in' },
@@ -122,7 +130,7 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
                 type="button"
                 aria-pressed={mode === tab.value}
                 onClick={() => switchMode(tab.value)}
-                className={`press inline-flex items-center justify-center rounded-full py-gutter-sm min-h-[44px] font-label text-label-lg ${
+                className={`press inline-flex items-center justify-center rounded py-gutter-sm min-h-[44px] font-label text-label-lg ${
                   mode === tab.value
                     ? 'bg-mint-sage text-ink-primary border-2 border-ink-primary'
                     : 'text-ink-secondary border-2 border-transparent hover:bg-mint-cream'
@@ -167,7 +175,7 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
                 value={password}
                 autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'up' ? 'At least 6 characters' : 'Your password'}
+                placeholder={mode === 'up' ? 'At least 8 characters' : 'Your password'}
                 className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
               />
             </label>
@@ -187,56 +195,40 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
                 </label>
 
                 <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-ink-secondary">Phone number</span>
-                  <input
-                    type="tel"
-                    value={phone}
-                    inputMode="tel"
-                    autoComplete="tel"
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="e.g. +91 98765 43210"
+                  <span className="font-label text-label-md text-ink-secondary">
+                    Country
+                    {country && (
+                      <span className="text-ink-primary">
+                        {', '}{currencyForCountry(country)} ({currencySymbol(currencyForCountry(country))})
+                      </span>
+                    )}
+                  </span>
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
                     className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
-                  />
+                  >
+                    <option value="" disabled>
+                      Select country
+                    </option>
+                    {COUNTRY_NAMES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
                 </label>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-                  <label className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-md text-ink-secondary">
-                      Country
-                      {country && (
-                        <span className="text-ink-primary">
-                          {' '}· {currencyForCountry(country)} ({currencySymbol(currencyForCountry(country))})
-                        </span>
-                      )}
-                    </span>
-                    <select
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
-                    >
-                      <option value="" disabled>
-                        Select country
-                      </option>
-                      {COUNTRY_NAMES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-md text-ink-secondary">Date of birth</span>
-                    <input
-                      type="date"
-                      value={dob}
-                      max={todayISO()}
-                      autoComplete="bday"
-                      onChange={(e) => setDob(e.target.value)}
-                      className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
-                    />
-                  </label>
-                </div>
+                <label className="flex items-start gap-gutter-md font-body text-body-sm text-ink-primary">
+                  <input
+                    type="checkbox"
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                    className="mt-px w-5 h-5 shrink-0 accent-light-primary"
+                  />
+                  I agree to the Terms & Conditions and Privacy Policy. If I am under 18, my parent or
+                  guardian has read them and agrees too.
+                </label>
               </>
             )}
 
@@ -269,7 +261,7 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
               disabled={busy}
               className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
             >
-              <Icon name={mode === 'in' ? 'login' : 'person_add'} className="text-title-md" />
+              <Icon name={mode === 'in' ? 'login' : 'person'} className="text-title-md" />
               {busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : 'Create account'}
             </button>
           </form>
@@ -291,14 +283,32 @@ export function AuthPage({ auth, onDone, onCancel, initialMode = 'in' }: AuthPag
             </button>
             {!auth.firebaseConfigured && (
               <p className="font-body text-body-sm text-ink-secondary text-center">
-                Add your Firebase project settings to enable Google sign-in.
+                Google sign-in is not available right now.
               </p>
             )}
           </div>
 
-          <p className="font-body text-body-sm text-ink-secondary text-center">
-            Local accounts stay on this device. Google accounts can sync finance data across devices.
-          </p>
+          <div className="flex flex-col gap-gutter-md font-body text-body-sm text-ink-secondary text-center">
+            {mode === 'in' && (
+              <p>
+                New to Pocmon? Continuing with Google creates an account and means that you agree to the
+                pages below. If you are under 18, ask your parent or guardian first.
+              </p>
+            )}
+            <p>
+              <button type="button" onClick={() => onLegal('terms')} className="font-bold underline">
+                Terms & Conditions
+              </button>
+              {' and '}
+              <button type="button" onClick={() => onLegal('privacy')} className="font-bold underline">
+                Privacy Policy
+              </button>
+            </p>
+            <p>
+              Email accounts are stored only in this browser. The password does not stop other people who
+              use this browser from reading your entries. Google accounts sync across your devices.
+            </p>
+          </div>
         </div>
     </div>
   );

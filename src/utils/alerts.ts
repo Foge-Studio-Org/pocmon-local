@@ -45,7 +45,7 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
     alerts.push({
       id: 'category-share',
       tone: pct >= 50 ? 'warning' : 'info',
-      icon: 'pie_chart',
+      icon: 'donut',
       title: 'Where your money goes',
       message: `${topCategory.category} is ${pct}% of your spending.`,
     });
@@ -57,15 +57,15 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
       alerts.push({
         id: 'goal-pacing',
         tone: 'success',
-        icon: 'emoji_events',
+        icon: 'trophy',
         title: 'Goal reached',
-        message: `You've hit your ${formatINR(goal.targetAmount)} savings goal. Time to set a new one!`,
+        message: `You've hit your ${formatINR(goal.targetAmount)} savings goal.`,
       });
     } else if (goal.overdue) {
       alerts.push({
         id: 'goal-pacing',
         tone: 'urgent',
-        icon: 'event_busy',
+        icon: 'calendar',
         title: 'Target date passed',
         message: `Your goal date has passed with ${formatINR(goal.remaining)} still to go. Update the date to keep going.`,
       });
@@ -86,7 +86,7 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
     alerts.push({
       id: 'inactivity',
       tone: 'warning',
-      icon: 'notifications_active',
+      icon: 'bell',
       title: 'Log your recent spending',
       message: `It's been ${idle} days since your last entry. Add today's spends to keep your numbers accurate.`,
     });
@@ -100,16 +100,16 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
       id: 'promise-broken',
       tone: 'urgent',
       icon: 'heart_broken',
-      title: 'Promise broken',
-      message: `On ${formatDate(broken.promise.date)} you planned to spend under ${formatINR(broken.promise.limit)} but spent ${formatINR(broken.actualSpent)}. Set a fresh promise and bounce back.`,
+      title: 'Over your day limit',
+      message: `You spent ${formatINR(broken.actualSpent)} on ${formatDate(broken.promise.date)}. Your limit was ${formatINR(broken.promise.limit)}.`,
     });
   } else if (kept) {
     alerts.push({
       id: 'promise-kept',
       tone: 'success',
-      icon: 'handshake',
-      title: 'Promise kept',
-      message: `You stayed within your ${formatINR(kept.promise.limit)} plan on ${formatDate(kept.promise.date)} — badge earned!`,
+      icon: 'promise',
+      title: 'Within your day limit',
+      message: `You stayed within ${formatINR(kept.promise.limit)} on ${formatDate(kept.promise.date)}.`,
     });
   }
 
@@ -118,27 +118,35 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
     alerts.push({
       id: 'streak',
       tone: 'success',
-      icon: 'local_fire_department',
+      icon: 'fire',
       title: 'No-spend streak',
-      message: `You're on a ${noSpendStreak}-day no-spend streak — keep it going!`,
+      message: `${noSpendStreak} days in a row without spending.`,
     });
   }
 
   // Bonus — budget threshold alert reinforces F7 budgeting.
   if (budget.configured) {
-    if (budget.state === 'exceeded') {
+    if (budget.state === 'exceeded' && Math.round(budget.remaining * 100) >= 0) {
+      alerts.push({
+        id: 'budget',
+        tone: 'warning',
+        icon: 'warning',
+        title: 'Budget used up',
+        message: `You've spent all of your ${formatINR(budget.monthlyLimit)} limit for this month.`,
+      });
+    } else if (budget.state === 'exceeded') {
       alerts.push({
         id: 'budget',
         tone: 'urgent',
         icon: 'warning',
         title: 'Over budget',
-        message: `You've spent ${formatINR(budget.spentThisMonth)} this month — ${formatINR(-budget.remaining)} over your ${formatINR(budget.monthlyLimit)} limit.`,
+        message: `You've spent ${formatINR(budget.spentThisMonth)} this month, ${formatINR(-budget.remaining)} over your ${formatINR(budget.monthlyLimit)} limit.`,
       });
     } else if (budget.state === 'warning') {
       alerts.push({
         id: 'budget',
         tone: 'warning',
-        icon: 'running_with_errors',
+        icon: 'history',
         title: 'Approaching your budget',
         message: `You're at ${Math.round(budget.percent)}% of your ${formatINR(budget.monthlyLimit)} monthly budget.`,
       });
@@ -153,7 +161,7 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
       tone: 'info',
       icon: 'add_circle',
       title: 'Add your first entry',
-      message: 'Log money in or out to start tracking — your charts, streaks and tips appear instantly.',
+      message: 'Record something you received or spent to see your balance.',
     });
     if (!goal.configured) {
       alerts.push({
@@ -168,7 +176,7 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
       alerts.push({
         id: 'onboarding-budget',
         tone: 'info',
-        icon: 'account_balance',
+        icon: 'bank',
         title: 'Set a monthly budget',
         message: 'Add a monthly limit to track your spending against it.',
       });
@@ -180,7 +188,7 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
         tone: 'info',
         icon: 'explore',
         title: 'Explore Pocmon',
-        message: 'Use the calendar to plan a keep-up promise and earn your first badge.',
+        message: 'Use the calendar to set a spending limit for a future day.',
       });
     }
   }

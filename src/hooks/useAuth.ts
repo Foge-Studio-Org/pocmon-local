@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import type { FinanceData, UserAccount } from '../types';
 import {
@@ -7,15 +7,22 @@ import {
   loadSession,
   saveSession,
   saveFinanceData,
-  financeDataExists,
+  clearAccountData,
+  clearGoogleCopies,
   savePendingGoogleImport,
   clearPendingGoogleImport,
+  clearUnclaimedGoogleImport,
+  watchSession,
 } from '../utils/storage';
-import { hashPassword, verifyPassword } from '../utils/hash';
+import { hashPassword, isLegacyHash, verifyPassword, wrapLegacyHash } from '../utils/hash';
 import { isValidEmail } from '../utils/validation';
 import { createId } from '../utils/id';
+import { todayISO } from '../utils/format';
 import { buildDemoFinanceData } from '../data/demo';
+import { closeNotifications } from './useSystemNotifications';
 import {
+  deleteCloudData,
+  deleteSignInRecord,
   firebaseAuth,
   firebaseConfigured,
   googleAccount,
@@ -41,8 +48,6 @@ export interface Credentials {
 export interface SignUpInput extends Credentials {
   name: string;
   country?: string;
-  dob?: string;
-  phone?: string;
 }
 
 /** Editable profile fields (used by the Profile page). */
@@ -63,43 +68,44 @@ export interface UseAuth {
   signInWithGoogle: (localData?: FinanceData) => Promise<AuthResult>;
   updateProfile: (update: ProfileUpdate) => Promise<AuthResult>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<AuthResult>;
   finishOnboarding: () => Promise<void>;
 }
 
-// Pre-seeded local account. Its sample ledger is written on first run so the
-// app opens populated. Everything lives in this browser's localStorage.
-const SEED_EMAIL = 'vishalkannan4448@gmail.com';
-const SEED_PASSWORD = 'vishal2010';
-const SEED_USER: UserAccount = {
-  id: 'local-vishal',
-  name: 'Vishal',
-  email: SEED_EMAIL,
-  passwordHash: hashPassword(SEED_PASSWORD),
-  country: 'India',
-  authProvider: 'local',
-  isDemo: false,
-  onboarded: true,
-};
+/** Add a made-up test account with sample entries. Development server only. */
+async function ensureTestAccount(): Promise<void> {
+  const email = 'test@example.com';
+  if (findByEmail(email)) return;
+  const passwordHash = await hashPassword('pocmon-test');
+  // Checked again because another call may have added it while hashing.
+  if (findByEmail(email)) return;
+  const user: UserAccount = {
+    id: 'local-test',
+    name: 'Test',
+    email,
+    passwordHash,
+    country: 'India',
+    authProvider: 'local',
+    isDemo: false,
+    onboarded: true,
+  };
+  saveUsers([...loadUsers(), user]);
+  saveFinanceData(user.id, buildDemoFinanceData());
+}
 
-// Marks that the one-time sample seed has run, so clearing the seed account's
-// data (which removes its storage key) doesn't make it reappear on reload.
-const SEEDED_KEY = 'moneywise.seeded';
-
-/** Make sure the seed account and its sample data exist locally. */
-function ensureSeed(): void {
-  const users = loadUsers();
-  if (!users.some((u) => u.email.toLowerCase() === SEED_EMAIL)) {
-    saveUsers([...users, SEED_USER]);
-  }
-  try {
-    if (localStorage.getItem(SEEDED_KEY) === null) {
-      if (!financeDataExists(SEED_USER.id)) {
-        saveFinanceData(SEED_USER.id, buildDemoFinanceData());
-      }
-      localStorage.setItem(SEEDED_KEY, '1');
-    }
-  } catch {
-    /* storage unavailable — skip seeding */
+/** Protect records that still hold the old checksum, for people who stay signed in. */
+async function protectOldPasswords(): Promise<void> {
+  if (!crypto.subtle) return;
+  for (const { id, passwordHash: old } of loadUsers()) {
+    if (!old) continue;
+    const wrapped = await wrapLegacyHash(old);
+    if (wrapped === old) continue;
+    // A sign-in may have replaced the record in the meantime, so check it is still the old one.
+    saveUsers(
+      loadUsers().map((u) =>
+        u.id === id && u.passwordHash === old ? { ...u, passwordHash: wrapped } : u,
+      ),
+    );
   }
 }
 
@@ -107,6 +113,10 @@ function findByEmail(email: string): UserAccount | undefined {
   const e = email.trim().toLowerCase();
   return loadUsers().find((u) => u.email.toLowerCase() === e);
 }
+
+/** Shown when the browser refuses to save, so nobody trusts an account that will be gone on reload. */
+const STORAGE_ERROR =
+  'This browser could not save it, because its storage is full or blocked. Allow this site to store data and try again.';
 
 function messageForError(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error.';
@@ -116,17 +126,24 @@ export function useAuth(): UseAuth {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [ready, setReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  // Google account whose profile could not be read, so it must not be written back incomplete.
+  const unreadProfileRef = useRef<string | null>(null);
 
   useEffect(() => {
-    ensureSeed();
+    if (import.meta.env.DEV) void ensureTestAccount();
+    void protectOldPasswords();
     const loadLocalSession = (): void => {
       const id = loadSession();
       setCurrentUser(id ? loadUsers().find((u) => u.id === id) ?? null : null);
     };
+    // Follow email accounts across tabs. Firebase does this for Google accounts.
+    const stopWatching = watchSession(() => {
+      if (!firebaseAuth?.currentUser) loadLocalSession();
+    });
     if (!firebaseAuth) {
       loadLocalSession();
       setReady(true);
-      return;
+      return stopWatching;
     }
 
     let active = true;
@@ -134,21 +151,27 @@ export function useAuth(): UseAuth {
       (firebaseUser: User | null) => {
         if (!active) return;
         if (!firebaseUser) {
+          clearGoogleCopies();
           loadLocalSession();
           setReady(true);
           return;
         }
         saveSession(null);
         const account = googleAccount(firebaseUser);
-        setCurrentUser(account);
-        void loadCloudUserProfile(firebaseUser.uid).then((profile) => {
-          if (!active) return;
+        // The person may have logged out or switched accounts while the profile was loading.
+        const isCurrent = (): boolean => active && firebaseAuth?.currentUser?.uid === account.id;
+        setReady(false);
+        void loadCloudUserProfile(account.id).then((profile) => {
+          if (!isCurrent()) return;
+          unreadProfileRef.current = null;
           setCurrentUser({ ...account, ...profile });
           setAuthError(null);
           setReady(true);
-        }).catch((error: unknown) => {
-          if (!active) return;
-          setAuthError(`Could not load your Firebase profile: ${messageForError(error)}`);
+        }).catch(() => {
+          if (!isCurrent()) return;
+          unreadProfileRef.current = account.id;
+          // Most likely offline. Skip the welcome, which is for new accounts.
+          setCurrentUser({ ...account, onboarded: true });
           setReady(true);
         });
       },
@@ -162,14 +185,24 @@ export function useAuth(): UseAuth {
 
     return () => {
       active = false;
+      stopWatching();
       unsubscribe();
     };
   }, []);
 
   const signIn = useCallback(async ({ email, password }: Credentials): Promise<AuthResult> => {
-    const user = findByEmail(email);
-    if (!user || !verifyPassword(password, user.passwordHash)) {
-      return { ok: false, error: 'Email or password is incorrect.' };
+    let user = findByEmail(email);
+    try {
+      if (!user || !(await verifyPassword(password, user.passwordHash))) {
+        return { ok: false, error: 'Email or password is incorrect.' };
+      }
+      if (isLegacyHash(user.passwordHash)) {
+        const upgraded = { ...user, passwordHash: await hashPassword(password) };
+        saveUsers(loadUsers().map((u) => (u.id === upgraded.id ? upgraded : u)));
+        user = upgraded;
+      }
+    } catch {
+      return { ok: false, error: 'Your password could not be checked. Open Pocmon over HTTPS and try again.' };
     }
     saveSession(user.id);
     setCurrentUser(user);
@@ -178,11 +211,17 @@ export function useAuth(): UseAuth {
   }, []);
 
   const signUp = useCallback(
-    async ({ name, email, password, country, dob, phone }: SignUpInput): Promise<AuthResult> => {
+    async ({ name, email, password, country }: SignUpInput): Promise<AuthResult> => {
       const trimmedName = name.trim();
       if (!trimmedName) return { ok: false, error: 'Enter your name.' };
       if (!isValidEmail(email)) return { ok: false, error: 'Enter a valid email address.' };
-      if (password.length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
+      if (password.length < 8) return { ok: false, error: 'Password must be at least 8 characters.' };
+      let passwordHash: string;
+      try {
+        passwordHash = await hashPassword(password);
+      } catch {
+        return { ok: false, error: 'Your password could not be protected. Open Pocmon over HTTPS and try again.' };
+      }
       if (findByEmail(email)) {
         return { ok: false, error: 'That email is already registered. Try signing in instead.' };
       }
@@ -190,18 +229,19 @@ export function useAuth(): UseAuth {
         id: createId('user'),
         name: trimmedName,
         email: email.trim(),
-        passwordHash: hashPassword(password),
+        passwordHash,
         country: country?.trim() || undefined,
-        dob: dob?.trim() || undefined,
-        phone: phone?.trim() || undefined,
+        joined: todayISO(),
         authProvider: 'local',
         isDemo: false,
         onboarded: false,
       };
-      saveUsers([...loadUsers(), user]);
+      if (!saveUsers([...loadUsers(), user])) return { ok: false, error: `Your account was not created. ${STORAGE_ERROR}` };
       saveSession(user.id);
       setCurrentUser(user);
       setAuthError(null);
+      // Browsers may delete saved data when space runs low, and this account has no other copy.
+      void navigator.storage?.persist?.();
       return { ok: true };
     },
     [],
@@ -211,42 +251,32 @@ export function useAuth(): UseAuth {
     if (!firebaseConfigured) {
       return {
         ok: false,
-        error: 'Google sign-in is not configured yet. Add your Firebase web app settings to .env.local.',
+        error: 'Google sign-in is not available right now.',
       };
     }
     setAuthError(null);
-    if (localData) {
-      try {
-        savePendingGoogleImport(localData);
-      } catch (error) {
-        return {
-          ok: false,
-          error: `Could not preserve this device's data for sync: ${messageForError(error)}`,
-        };
-      }
+    if (!localData) clearUnclaimedGoogleImport();
+    else if (!savePendingGoogleImport(localData)) {
+      return { ok: false, error: `Your entries cannot be copied to Google yet. ${STORAGE_ERROR}` };
     }
 
     try {
       await signInWithGooglePopup();
       return { ok: true };
     } catch (error) {
-      let message = messageForError(error);
-      if (localData) {
-        try {
-          clearPendingGoogleImport();
-        } catch {
-          message += ' The temporary local-data copy could not be cleared.';
-        }
-      }
-      return { ok: false, error: message };
+      if (localData) clearPendingGoogleImport();
+      return { ok: false, error: messageForError(error) };
     }
   }, []);
 
-  const persistUser = useCallback((next: UserAccount) => {
-    if (next.authProvider !== 'google') {
-      saveUsers(loadUsers().map((u) => (u.id === next.id ? next : u)));
-    }
+  /** Returns false if the browser did not save it. */
+  const persistUser = useCallback((next: UserAccount): boolean => {
     setCurrentUser(next);
+    return (
+      next.authProvider === 'google' ||
+      // Keep the stored password record: it may be newer than the one in state.
+      saveUsers(loadUsers().map((u) => (u.id === next.id ? { ...next, passwordHash: u.passwordHash } : u)))
+    );
   }, []);
 
   const updateProfile = useCallback(
@@ -262,6 +292,9 @@ export function useAuth(): UseAuth {
         phone: phone?.trim() || undefined,
       };
       if (currentUser.authProvider === 'google') {
+        if (unreadProfileRef.current === currentUser.id) {
+          return { ok: false, error: 'Your saved details could not be loaded, so nothing was changed. Check your connection, reload the page and try again.' };
+        }
         try {
           await saveCloudUserProfile(currentUser.id, {
             name: next.name,
@@ -273,8 +306,7 @@ export function useAuth(): UseAuth {
           return { ok: false, error: messageForError(error) };
         }
       }
-      persistUser(next);
-      return { ok: true };
+      return persistUser(next) ? { ok: true } : { ok: false, error: `Your details were not saved. ${STORAGE_ERROR}` };
     },
     [currentUser, persistUser],
   );
@@ -282,12 +314,8 @@ export function useAuth(): UseAuth {
   const finishOnboarding = useCallback(async () => {
     if (!currentUser) return;
     if (currentUser.authProvider === 'google') {
-      try {
-        await saveCloudUserProfile(currentUser.id, { onboarded: true });
-      } catch (error) {
-        setAuthError(`Could not save onboarding status: ${messageForError(error)}`);
-        return;
-      }
+      // If this fails, for example offline, the welcome only shows once more next time.
+      saveCloudUserProfile(currentUser.id, { onboarded: true }).catch(() => undefined);
     }
     persistUser({ ...currentUser, onboarded: true });
   }, [currentUser, persistUser]);
@@ -300,9 +328,39 @@ export function useAuth(): UseAuth {
         setAuthError(`Could not sign out: ${messageForError(error)}`);
         return;
       }
+      clearGoogleCopies();
     }
     saveSession(null);
+    void closeNotifications();
     setCurrentUser(null);
+  }, [currentUser]);
+
+  const deleteAccount = useCallback(async (): Promise<AuthResult> => {
+    if (!currentUser) return { ok: false, error: 'No profile is active.' };
+    if (currentUser.authProvider === 'google') {
+      try {
+        await deleteCloudData();
+      } catch (error) {
+        return { ok: false, error: `Your account was not deleted: ${messageForError(error)}` };
+      }
+      clearAccountData(currentUser.id);
+      try {
+        await deleteSignInRecord();
+      } catch {
+        // Log out, or this tab would upload the entries again.
+        setAuthError('Your entries and profile were deleted, but your sign-in record was not. Continue with Google and delete the account again to remove it.');
+        await signOutFromFirebase().catch(() => undefined);
+      }
+    } else {
+      if (!saveUsers(loadUsers().filter((u) => u.id !== currentUser.id))) {
+        return { ok: false, error: `Your account was not deleted. ${STORAGE_ERROR}` };
+      }
+      clearAccountData(currentUser.id);
+    }
+    saveSession(null);
+    void closeNotifications();
+    setCurrentUser(null);
+    return { ok: true };
   }, [currentUser]);
 
   return useMemo(
@@ -316,8 +374,9 @@ export function useAuth(): UseAuth {
       signInWithGoogle,
       updateProfile,
       signOut,
+      deleteAccount,
       finishOnboarding,
     }),
-    [currentUser, ready, authError, signUp, signIn, signInWithGoogle, updateProfile, signOut, finishOnboarding],
+    [currentUser, ready, authError, signUp, signIn, signInWithGoogle, updateProfile, signOut, deleteAccount, finishOnboarding],
   );
 }

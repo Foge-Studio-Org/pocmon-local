@@ -13,8 +13,7 @@ interface StatCardProps {
 }
 
 /**
- * Comic KPI card. Every variant keeps a 2px ink border + hard offset shadow;
- * only the fill and the duotone badge shift across the locked palette.
+ * Summary figure. Variants change only the fill and the icon badge.
  */
 const ACCENT: Record<Accent, { card: string; chip: string }> = {
   neutral: {
@@ -26,7 +25,7 @@ const ACCENT: Record<Accent, { card: string; chip: string }> = {
     chip: 'bg-surface-paper text-ink-primary',
   },
   coral: {
-    // Expense / outflow — inverted ink fill, cream text (no neon red).
+    // Expense / outflow.
     card: 'bg-ink-primary text-mint-cream',
     chip: 'bg-mint-cream text-ink-primary',
   },
@@ -54,7 +53,7 @@ export function StatCard({
   const inner = (
     <>
       <div className="flex items-center justify-between gap-gutter-md">
-        <span className="font-label text-label-md uppercase tracking-wide opacity-90">{label}</span>
+        <span className="font-label text-label-md opacity-90">{label}</span>
         <span className={`comic-badge w-9 h-9 shrink-0 ${style.chip}`}>
           <Icon name={icon} className="text-title-md" />
         </span>
@@ -64,7 +63,7 @@ export function StatCard({
         <span className="font-body text-body-sm opacity-90">{hint}</span>
       )}
       {onClick && (
-        <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase tracking-wide opacity-90">
+        <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm opacity-90">
           <Icon name="history" className="text-body-md" />
           View history
         </span>

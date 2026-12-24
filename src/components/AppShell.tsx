@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { UserAccount } from '../types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Badge, FinanceData, UserAccount } from '../types';
 import type { UseAuth } from '../hooks/useAuth';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { useFinanceStats } from '../hooks/useFinanceStats';
 import { LegalPage } from './LegalPage';
 import { currencyForCountry } from '../utils/currency';
 import { setActiveCurrency, formatINR } from '../utils/format';
-import { OverviewView } from './views/OverviewView';
+import { dayNote, firstNameOf, greeting } from '../utils/greeting';
+import { hasFinanceData } from '../utils/merge';
+import { loadSeenBadges, saveSeenBadges } from '../utils/storage';
 import { TransactionsView } from './views/TransactionsView';
 import { CalendarView } from './views/CalendarView';
 import { GoalsView } from './views/GoalsView';
@@ -14,34 +16,42 @@ import { CoachView } from './views/CoachView';
 import { ProfileView } from './views/ProfileView';
 import { LoadingScreen } from './LoadingScreen';
 import { NotificationPrompt } from './NotificationPrompt';
+import { BadgeEarned } from './BadgeEarned';
 import { DemoTour } from './DemoTour';
+import { Welcome } from './Welcome';
+import { ExportAnalytics } from './ExportAnalytics';
+import { Streak } from './Streak';
+import { SectionCard } from './ui/SectionCard';
+import { Dither } from './ui/Dither';
+import { Icon } from './ui/Icon';
 import { useSystemNotifications } from '../hooks/useSystemNotifications';
 
 type NavKey = 'overview' | 'transactions' | 'calendar' | 'goals' | 'coach' | 'profile';
 type Theme = 'light' | 'dark';
 
+/** The Overview greets the person instead. */
 const PAGE_META: Record<Exclude<NavKey, 'overview'>, { title: string; subtitle: string }> = {
-  transactions: { title: 'Transactions', subtitle: 'Log, edit and search your entries' },
-  calendar: { title: 'Calendar', subtitle: 'Review past days and plan future promises' },
-  goals: { title: 'Budgets', subtitle: 'Spending limits and daily savings plans' },
-  coach: { title: 'Money Coach', subtitle: 'Advice from your spending' },
-  profile: { title: 'Profile', subtitle: 'Your account details' },
+  transactions: { title: 'Transactions', subtitle: 'Add, edit and search your entries' },
+  calendar: { title: 'Calendar', subtitle: 'Review past days and set limits for future ones' },
+  goals: { title: 'Budgets', subtitle: 'Your monthly limit and savings targets' },
+  coach: { title: 'Money Coach', subtitle: 'Answers from your own entries' },
+  profile: { title: 'Profile', subtitle: 'Your details, badges and account' },
 };
 
 interface AppShellProps {
   user: UserAccount;
   auth: UseAuth;
-  /** When set, a first-run interactive tour overlays the real app. */
-  tour?: { onDone: () => void };
+  /** Set for a new account: the welcome, then the tour if they want it, open over the app. */
+  onWelcomed?: () => void;
 }
 
-export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
+export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element {
   // Money is shown in the user's currency, derived from their country. Set it
   // before any child formats a value so the first paint uses the right symbol.
   setActiveCurrency(currencyForCountry(user.country));
 
   const data = useFinanceData(user);
-  const stats = useFinanceStats(data.transactions, data.goal, data.budget, data.promises);
+  const stats = useFinanceStats(data.transactions, data.goal, data.budget, data.promises, data.targets);
   const [active, setActive] = useState<NavKey>('overview');
   const [theme, setTheme] = useState<Theme>(() => {
     try {
@@ -52,6 +62,32 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
   });
   const [legalPage, setLegalPage] = useState<'privacy' | 'terms' | null>(null);
 
+  const financeData: FinanceData = {
+    transactions: data.transactions,
+    goal: data.goal,
+    budget: data.budget,
+    promises: data.promises,
+    targets: data.targets,
+  };
+  const isEmpty = !hasFinanceData(financeData);
+  // The tour may replace or clear only what was added during the tour itself.
+  const [tour, setTour] = useState<{ beganEmpty: boolean } | null>(null);
+
+  const isNew = Boolean(onWelcomed);
+  const [earned, setEarned] = useState<Badge[]>([]);
+  const closeEarned = useCallback((): void => setEarned([]), []);
+  useEffect(() => {
+    if (isNew || data.loading) return;
+    const unlocked = stats.badges.filter((b) => b.unlocked);
+    const seen = loadSeenBadges(user.id);
+    // Without a record, these were earned before it was kept or during the welcome.
+    const fresh = seen ? unlocked.filter((b) => !seen.includes(b.id)) : [];
+    if (seen && fresh.length === 0) return;
+    const saved = saveSeenBadges(user.id, [...(seen ?? []), ...(seen ? fresh : unlocked).map((b) => b.id)]);
+    // Unsaved, the same badge would come up again after every change.
+    if (saved && fresh.length > 0) setEarned((prev) => [...prev, ...fresh]);
+  }, [data.loading, isNew, stats.badges, user.id]);
+
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     try {
@@ -61,13 +97,14 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
     }
   }, [theme]);
 
-  // State-derived events (a broken promise, a new no-spend streak) auto-fire to
-  // the device's notification centre; a first-run prompt asks for permission.
+  // State-derived events (a broken promise, a no-spend streak, a budget nearly
+  // spent) auto-fire to the device's notification centre; a first-run prompt
+  // asks for permission.
   const notifyAlerts = useMemo(
-    () => stats.alerts.filter((a) => a.id === 'promise-broken' || a.id === 'streak'),
+    () => stats.alerts.filter((a) => ['promise-broken', 'streak', 'budget'].includes(a.id)),
     [stats.alerts],
   );
-  const { permission, request } = useSystemNotifications(notifyAlerts);
+  const { permission, request } = useSystemNotifications(notifyAlerts, !data.loading);
 
   // Keyboard shortcut: "N" jumps to the quick-add (Transactions) screen.
   useEffect(() => {
@@ -97,17 +134,10 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
     );
   }
 
+  const budgetAlert = stats.alerts.find((a) => a.id === 'budget');
+
   const renderView = (): JSX.Element => {
     switch (active) {
-      case 'overview':
-        return (
-          <OverviewView
-            stats={stats}
-            transactions={data.transactions}
-            goal={data.goal}
-            onSaveGoal={data.setGoal}
-          />
-        );
       case 'transactions':
         return (
           <TransactionsView
@@ -122,7 +152,6 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
         return (
           <CalendarView
             transactions={data.transactions}
-            noSpendStreak={stats.noSpendStreak}
             promiseResults={stats.promiseResults}
             onSavePromise={data.savePromise}
             onDeletePromise={data.deletePromise}
@@ -135,7 +164,6 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
             budget={data.budget}
             onSaveBudget={data.setBudget}
             targets={data.targets}
-            transactions={data.transactions}
             onAddTarget={data.addTarget}
             onUpdateTarget={data.updateTarget}
             onRemoveTarget={data.removeTarget}
@@ -151,12 +179,10 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
             badges={stats.badges}
             theme={theme}
             onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            financeData={{
-              transactions: data.transactions,
-              goal: data.goal,
-              budget: data.budget,
-              promises: data.promises,
-              targets: data.targets,
+            financeData={financeData}
+            onSignOut={async () => {
+              await data.finishSaving();
+              await auth.signOut();
             }}
             onPrivacy={() => setLegalPage('privacy')}
             onTerms={() => setLegalPage('terms')}
@@ -164,163 +190,80 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
         );
       default:
         return (
-          <OverviewView
-            stats={stats}
-            transactions={data.transactions}
-            goal={data.goal}
-            onSaveGoal={data.setGoal}
-          />
+          <div className="flex flex-col gap-gutter-lg">
+            <section
+              aria-label="Current balance"
+              className="relative overflow-hidden rounded-xl bg-electric-cobalt text-white p-5 sm:p-gutter-xl"
+            >
+              <Dither pattern="waves" colors={['#0a55f0', '#0950e2', '#0746cb']} dotSize={2} speed={0.4} />
+              <p className="relative font-body text-body-md">Current balance</p>
+              <p className="relative mt-gutter-lg font-headline text-display-lg tabular-nums break-words">
+                {formatINR(stats.currentBalance)}
+              </p>
+            </section>
+            {budgetAlert && (
+              <div role="status" className="comic-card p-5 sm:px-gutter-xl flex items-start gap-gutter-md">
+                <Icon name="warning" className="text-headline-sm text-light-primary shrink-0" />
+                <div>
+                  <p className="font-display text-title-md text-ink-primary">{budgetAlert.title}</p>
+                  <p className="font-body text-body-md text-ink-secondary">{budgetAlert.message}</p>
+                </div>
+              </div>
+            )}
+            <SectionCard title="No-spend streak" icon="fire">
+              <Streak transactions={data.transactions} />
+            </SectionCard>
+            <SectionCard title="Export analytics" icon="description">
+              <ExportAnalytics transactions={data.transactions} />
+            </SectionCard>
+          </div>
         );
     }
   };
 
-  const isDark = theme === 'dark';
-  const greeting = `HELLO ${user.name.trim().split(/\s+/)[0]?.toUpperCase() || 'VISHAL'}`;
-  const year = new Date().getFullYear();
-  const balance = formatINR(stats.currentBalance);
-  const pageMeta = active === 'overview' ? null : PAGE_META[active];
+  const firstName = firstNameOf(user.name);
+  const pageMeta =
+    active === 'overview'
+      ? { title: greeting(firstName, user.dob), subtitle: dayNote(stats) }
+      : PAGE_META[active];
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-dark-surface' : 'bg-light-surface'} reserve-frame-shell`}>
-      <main
-        className={`reserve-frame flex flex-col justify-between ${
-          isDark ? 'reserve-dark-frame' : 'reserve-light-frame'
-        }`}
-      >
-        {isDark ? (
-          <>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-              <div className="inspo-corner-glow absolute -top-12 -right-12 w-72 h-72 rounded-full" />
-              <div className="inspo-halo-orb absolute left-1/2 -translate-x-1/2 top-28 w-80 h-80 rounded-full" />
+    <div className="min-h-screen bg-light-surface text-light-on-surface">
+      <main className="reserve-frame flex flex-col justify-between">
+        <section className="w-full reserve-page-flow">
+          <header className="mb-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div className="min-w-0">
+              <h1 className="font-display text-headline-lg-mobile break-words">{pageMeta.title}</h1>
+              <p className="font-body text-body-md text-light-on-surface-variant break-words">
+                {pageMeta.subtitle}
+              </p>
             </div>
-            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.05] mix-blend-screen z-20">
-              <filter id="reserve-inspo-grain">
-                <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
-                <feColorMatrix type="saturate" values="0" />
-              </filter>
-              <rect width="100%" height="100%" filter="url(#reserve-inspo-grain)" />
-            </svg>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-5 w-px bg-grid-hairline z-0" />
-          </>
-        ) : (
-          <>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-              <div className="aura-orb-primary absolute left-1/2 -translate-x-1/2 top-24 w-80 h-80 rounded-full" />
-              <div className="aura-orb-tangent absolute left-1/2 -translate-x-1/2 bottom-16 w-40 h-40 rounded-full opacity-80" />
-            </div>
-            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.055] mix-blend-multiply z-20">
-              <filter id="reserve-film-grain">
-                <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
-                <feColorMatrix type="saturate" values="0" />
-              </filter>
-              <rect width="100%" height="100%" filter="url(#reserve-film-grain)" />
-            </svg>
-            <aside aria-label="Account metadata" className="pointer-events-none absolute right-gutter-md top-1/2 -translate-y-1/2 z-10">
-              <span className="vertical-marginalia font-mono text-mono-sm uppercase text-light-on-surface-variant opacity-80 tabular-nums">
-                DEC {year} | AUTO-SAVE
-              </span>
-            </aside>
-          </>
-        )}
-
-        {active === 'overview' ? (
-          <header className={isDark ? 'relative z-10 flex flex-col gap-3 w-full pl-3' : 'relative z-10 flex flex-col items-start gap-gutter-xs pt-gutter-sm w-full'}>
-            {isDark ? (
-            <>
-              <div className="w-full flex items-center justify-between gap-3 min-h-[44px] border-b border-grid-hairline pb-3">
-                <p className="font-mono text-mono-sm font-bold uppercase text-dark-primary">{greeting}</p>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-mono-sm font-medium text-dark-on-surface-variant tabular-nums">[ {year} ]</span>
-                  <button type="button" aria-label="Account" onClick={() => setActive('profile')} className="tap-target inline-flex items-center justify-center min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border border-dark-outline bg-dark-surface-variant/75 backdrop-blur-md text-dark-on-surface hover:border-dark-primary hover:text-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
-                    <ReserveAccountIcon />
-                  </button>
-                </div>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 pt-1">
-                <h1 className="font-display text-display-lg-mobile text-dark-on-surface tracking-tight">Reserve</h1>
-                <p className="font-title text-title-md text-dark-on-surface-variant">Quietly compounding</p>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="w-full flex items-center justify-between">
-                <p className="font-mono text-mono-sm font-bold uppercase text-light-on-surface">{greeting}</p>
-                <button type="button" aria-label="Account" onClick={() => setActive('profile')} className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline bg-light-surface/65 backdrop-blur-md text-light-primary transition-colors duration-state-change ease-state-change hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-                  <ReserveAccountIcon small />
-                </button>
-              </div>
-              <h1 className="font-display text-display-lg-mobile text-light-on-surface tracking-tight">Reserve</h1>
-              <p className="font-title text-title-md text-light-on-surface-variant">Quietly compounding</p>
-            </>
-            )}
+            <AccountButton onClick={() => setActive('profile')} />
           </header>
-        ) : null}
-
-        <section
-          aria-label={active === 'overview' ? 'Savings balance' : undefined}
-          className={active === 'overview'
-            ? isDark
-              ? 'relative z-10 w-full pl-3 reserve-main-scroll'
-              : 'relative z-10 flex flex-col items-center text-center reserve-main-scroll'
-            : `relative z-10 w-full reserve-page-flow ${isDark ? 'pl-3' : ''}`}
-        >
-          {active === 'overview' ? (
-            isDark ? (
-              <div className="w-full rounded-xl border border-dark-outline bg-dark-surface-variant/80 backdrop-blur-md px-5 py-7 flex flex-col items-center text-center gap-3">
-                <div className="w-full flex items-center justify-between border-b border-grid-hairline pb-2.5">
-                  <span className="font-mono text-mono-sm font-medium uppercase text-dark-on-surface-variant tabular-nums">
-                    DEC {year}
-                  </span>
-                  <span className="font-mono text-mono-sm font-medium uppercase text-dark-on-surface-variant tabular-nums">AUTO-SAVE</span>
-                </div>
-                <p className="reserve-dark-headline font-headline font-bold text-dark-on-surface tabular-nums pt-1">{balance}</p>
-              </div>
-            ) : (
-              <div className="w-full rounded-xl border border-light-outline bg-light-surface/60 backdrop-blur-md px-gutter-lg py-gutter-lg flex flex-col items-center gap-gutter-xs">
-                <p className="font-headline text-headline-lg-mobile text-light-on-surface tabular-nums">{balance}</p>
-              </div>
-            )
-          ) : (
-            <div className={`w-full ${isDark ? 'reserve-dark-content' : 'reserve-light-content'}`}>
-              <header className="mb-gutter-xl flex items-start justify-between gap-gutter-md">
-                <div className="min-w-0">
-                  <h1 className={`font-display text-headline-lg-mobile ${isDark ? 'text-dark-on-surface' : 'text-light-on-surface'}`}>
-                    {pageMeta?.title}
-                  </h1>
-                  <p className={`font-body text-body-md ${isDark ? 'text-dark-on-surface-variant' : 'text-light-on-surface-variant'}`}>
-                    {pageMeta?.subtitle}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Account"
-                  onClick={() => setActive('profile')}
-                  className={`tap-target inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 ${
-                    isDark
-                      ? 'border-dark-outline bg-dark-surface-variant/75 text-dark-on-surface focus-visible:ring-dark-primary'
-                      : 'border-light-outline bg-light-surface/65 text-light-primary focus-visible:ring-light-primary'
-                  }`}
-                >
-                  <ReserveAccountIcon />
-                </button>
-              </header>
-              {renderView()}
+          {data.saveProblem && (
+            <div role="alert" className="comic-card mb-gutter-lg p-5 flex flex-wrap items-center gap-gutter-md">
+              <Icon name="warning" className="text-headline-sm text-light-primary shrink-0" />
+              <p className="flex-1 min-w-[200px] font-body text-body-md text-ink-primary">{data.saveProblem}</p>
+              <button type="button" onClick={() => void data.retrySave()} className="comic-btn press px-gutter-lg py-gutter-md text-label-md">
+                Try again
+              </button>
             </div>
           )}
+          {renderView()}
         </section>
 
-        <footer className={`${isDark ? 'relative z-10 flex flex-col items-center gap-3 w-full pl-3' : 'relative z-10 flex flex-col items-center gap-gutter-md pb-gutter-xs w-full'}`}>
-          <nav aria-label="Primary navigation" className={isDark ? 'w-full rounded-full border border-dark-outline bg-dark-surface-variant/80 backdrop-blur-lg px-2 py-1.5' : 'w-full rounded-full border border-light-outline bg-light-surface/65 backdrop-blur-lg px-gutter-sm py-gutter-xs'}>
-            <ul className={isDark ? 'grid grid-cols-5 items-center justify-items-center gap-2' : 'grid grid-cols-5 items-center justify-items-center'}>
-              <ReserveNavButton dark={isDark} keyName="overview" label="Overview" active={active === 'overview'} onClick={() => setActive('overview')} icon="overview" />
-              <ReserveNavButton dark={isDark} keyName="goals" label="Budget" active={active === 'goals'} onClick={() => setActive('goals')} icon="budget" />
+        <footer className="w-full">
+          <nav aria-label="Primary navigation" className="w-full rounded-xl border border-light-outline bg-light-surface p-gutter-xs">
+            <ul className="grid grid-cols-5 items-center justify-items-center">
+              <NavButton keyName="overview" label="Overview" active={active === 'overview'} onClick={() => setActive('overview')} icon="overview" />
+              <NavButton keyName="goals" label="Budget" active={active === 'goals'} onClick={() => setActive('goals')} icon="budget" />
               <li>
-                <button type="button" aria-label="Quick add" onClick={() => setActive('transactions')} className={isDark ? 'tap-target min-w-[44px] min-h-[44px] w-11 h-11 flex items-center justify-center rounded-full bg-dark-primary text-dark-on-primary hover:bg-cobalt-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary focus-visible:ring-offset-2' : 'w-10 h-10 flex items-center justify-center rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change ease-state-change hover:bg-cobalt-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2'}>
-                  <ReservePlusIcon dark={isDark} />
+                <button type="button" aria-label="Quick add" onClick={() => setActive('transactions')} className="comic-btn comic-cta press w-12 h-11">
+                  <Icon name="add" className="text-title-md" />
                 </button>
               </li>
-              <ReserveNavButton dark={isDark} keyName="calendar" label="Calendar" active={active === 'calendar'} onClick={() => setActive('calendar')} icon="calendar" />
-              <ReserveNavButton dark={isDark} keyName="coach" label="Money Coach" active={active === 'coach'} onClick={() => setActive('coach')} icon="coach" />
+              <NavButton keyName="calendar" label="Calendar" active={active === 'calendar'} onClick={() => setActive('calendar')} icon="calendar" />
+              <NavButton keyName="coach" label="Money Coach" active={active === 'coach'} onClick={() => setActive('coach')} icon="coach" />
             </ul>
           </nav>
         </footer>
@@ -331,93 +274,84 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
           <section role="dialog" aria-modal="true" aria-labelledby="sync-conflict-title" className="comic-card w-full max-w-lg p-gutter-xl">
             <h2 id="sync-conflict-title" className="font-display text-headline-sm text-ink-primary">Choose which data to keep</h2>
             <p className="mt-gutter-sm font-body text-body-md text-ink-secondary">
-              This Google account already has finance data, and this device has {data.pendingImport.transactions.length} local transactions. Merge both sets, or use only the cloud data?
+              Your Google account already has entries, and this device has {data.pendingImport.transactions.length} more. Combine them, or keep only what is in your Google account?
             </p>
             <div className="mt-gutter-xl flex flex-wrap justify-end gap-gutter-sm">
-              <button type="button" onClick={() => void data.resolveSyncConflict('cloud')} disabled={data.syncStatus === 'syncing'} className="comic-btn press px-gutter-lg py-gutter-md text-label-md">Keep cloud data</button>
-              <button type="button" onClick={() => void data.resolveSyncConflict('merge')} disabled={data.syncStatus === 'syncing'} className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-md">Merge local data</button>
+              <button type="button" onClick={() => data.resolveSyncConflict('cloud')} className="comic-btn press px-gutter-lg py-gutter-md text-label-md">Keep Google data</button>
+              <button type="button" onClick={() => data.resolveSyncConflict('merge')} className="comic-btn comic-cta press px-gutter-lg py-gutter-md text-label-md">Combine both</button>
             </div>
           </section>
         </div>
       )}
 
-      {!tour && <NotificationPrompt permission={permission} onAllow={request} />}
-      {tour && (
+      {earned.length > 0 && <BadgeEarned badges={earned} firstName={firstName} onClose={closeEarned} />}
+      {/* Asked after the first expense: before it, this would cover the button that adds one. */}
+      {!isNew && stats.totalOut > 0 && <NotificationPrompt permission={permission} onAllow={request} />}
+      {onWelcomed && !data.pendingImport && !tour && (
+        <Welcome
+          user={user}
+          stats={stats}
+          budget={data.budget}
+          targets={data.targets}
+          onAddMoney={data.addOpeningMoney}
+          onSaveBudget={data.setBudget}
+          onAddTarget={data.addTarget}
+          onDone={onWelcomed}
+          onTour={() => setTour({ beganEmpty: isEmpty })}
+        />
+      )}
+      {onWelcomed && !data.pendingImport && tour && (
         <DemoTour
-          onKeep={tour.onDone}
-          onReset={async () => { await data.reset(); tour.onDone(); }}
+          onKeep={onWelcomed}
+          onReset={tour.beganEmpty ? () => { data.reset(); onWelcomed(); } : undefined}
           onNavigate={(k) => setActive(k as NavKey)}
-          onLoadSample={data.loadSample}
+          onLoadSample={isEmpty ? data.loadSample : undefined}
         />
       )}
     </div>
   );
 }
 
-function ReserveAccountIcon({ small = false }: { small?: boolean }): JSX.Element {
+function AccountButton({ onClick }: { onClick: () => void }): JSX.Element {
   return (
-    <svg className={small ? 'w-4 h-4' : 'w-5 h-5'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8.5" r="3.5" />
-      <path d="M5.5 19.5c1.5-3.2 4-4.5 6.5-4.5s5 1.3 6.5 4.5" />
-    </svg>
+    <button type="button" aria-label="Account" onClick={onClick} className="comic-btn press w-11 h-11 shrink-0">
+      <Icon name="person" className="text-title-md" />
+    </button>
   );
 }
 
-function ReservePlusIcon({ dark }: { dark: boolean }): JSX.Element {
-  return (
-    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dark ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 5v14" /><path d="M5 12h14" />
-    </svg>
-  );
-}
-
-function ReserveNavIcon({ icon, dark }: { icon: 'overview' | 'budget' | 'calendar' | 'coach'; dark: boolean }): JSX.Element {
-  if (icon === 'overview') {
-    return <span className="reserve-nav-logo" aria-hidden="true" />;
-  }
-  if (icon === 'budget') {
-    return (
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dark ? 1.8 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="4" y="5" width="16" height="14" rx="2.5" /><path d="M8 15v-3" /><path d="M12 15V9" /><path d="M16 15v-5" />
-      </svg>
-    );
-  }
-  if (icon === 'calendar') {
-    return (
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dark ? 1.8 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M8.5 3.5v3" /><path d="M15.5 3.5v3" /><path d="M4 10h16" /><circle cx="12" cy="14.75" r="1.35" fill="currentColor" stroke="none" />
-      </svg>
-    );
-  }
-  return (
-    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3.5c1.3 4.2 4.3 7.2 8.5 8.5-4.2 1.3-7.2 4.3-8.5 8.5-1.3-4.2-4.3-7.2-8.5-8.5 4.2-1.3 7.2-4.3 8.5-8.5Z" />
-    </svg>
-  );
-}
-
-function ReserveNavButton({
-  dark,
+function NavButton({
   keyName,
   label,
   active,
   onClick,
   icon,
 }: {
-  dark: boolean;
   keyName: NavKey;
   label: string;
   active: boolean;
   onClick: () => void;
   icon: 'overview' | 'budget' | 'calendar' | 'coach';
 }): JSX.Element {
-  const className = dark
-    ? `tap-target nav-pill-btn min-w-[44px] min-h-[44px] w-11 h-11 flex items-center justify-center rounded-full ${active ? 'bg-dark-outline/80 text-dark-on-surface' : 'text-dark-on-surface-variant hover:text-dark-on-surface'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary`
-    : `nav-pill-btn w-10 h-10 flex items-center justify-center rounded-full ${active ? 'bg-light-surface-variant/85 text-light-primary' : 'text-light-on-surface-variant hover:text-light-primary'} transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary`;
   return (
     <li>
-      <button type="button" data-nav-item={keyName} aria-label={label} aria-current={active ? 'page' : undefined} onClick={onClick} className={className}>
-        <ReserveNavIcon icon={icon} dark={dark} />
+      <button
+        type="button"
+        data-nav-item={keyName}
+        aria-label={label}
+        aria-current={active ? 'page' : undefined}
+        onClick={onClick}
+        className={`press flex items-center justify-center w-12 h-11 rounded-md ${
+          active
+            ? 'bg-light-surface-variant text-light-primary'
+            : 'text-light-on-surface-variant hover:text-light-primary'
+        }`}
+      >
+        {icon === 'overview' ? (
+          <span className="reserve-nav-logo" aria-hidden="true" />
+        ) : (
+          <Icon name={icon} className="text-title-md" />
+        )}
       </button>
     </li>
   );
