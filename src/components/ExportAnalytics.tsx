@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Transaction } from '../types';
 import { downloadFile } from '../utils/download';
 import { formatDate, formatINR, todayISO } from '../utils/format';
-import { buildReport, reportToCsv } from '../utils/report';
+import { buildReport } from '../utils/report';
+import { drawReport } from '../utils/reportPicture';
 import { Icon } from './ui/Icon';
 
 const PERIODS: { label: string; days: number | null }[] = [
@@ -33,12 +34,32 @@ export function ExportAnalytics({ transactions }: { transactions: Transaction[] 
   );
   const empty = report?.entries.length === 0;
 
+  const period = custom ? `Last ${count} ${count === 1 ? 'day' : 'days'}` : choice;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [drawn, setDrawn] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setDrawn(false);
+    setFailed(false);
+    if (!report || empty || !canvas.current) return;
+    let cancelled = false;
+    drawReport(canvas.current, report, period, () => cancelled)
+      .then((ok) => !cancelled && (ok ? setDrawn(true) : setFailed(true)))
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [report, empty, period]);
+
   const handleSubmit = (event: FormEvent): void => {
     event.preventDefault();
-    if (!report || empty) return;
-    const period = custom ? `Last ${count} ${count === 1 ? 'day' : 'days'}` : choice;
-    const name = `pocmon-${period.toLowerCase().replace(/ /g, '-')}-${today}.csv`;
-    downloadFile(name, reportToCsv(report, period), 'text/csv;charset=utf-8');
+    if (!drawn) return;
+    const name = `pocmon-${period.toLowerCase().replace(/ /g, '-')}-${today}.png`;
+    canvas.current?.toBlob((picture) => {
+      if (picture) downloadFile(name, picture, 'image/png');
+      else setFailed(true);
+    }, 'image/png');
   };
 
   let summary = `Enter a whole number from 1 to ${MAX_DAYS}.`;
@@ -51,7 +72,7 @@ export function ExportAnalytics({ transactions }: { transactions: Transaction[] 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-lg">
       <p className="font-body text-body-md text-ink-secondary text-pretty">
-        Download your totals, spending by category and entries as a file for Excel or Google Sheets.
+        Save a picture of your totals, your spending over time and where the money went.
       </p>
       <div role="group" aria-label="Period" className="flex flex-wrap gap-gutter-sm">
         {[...PERIODS.map((p) => p.label), CUSTOM].map((label) => (
@@ -90,14 +111,27 @@ export function ExportAnalytics({ transactions }: { transactions: Transaction[] 
       <p role="status" className="font-body text-body-sm text-ink-secondary">
         {summary}
       </p>
+      {failed && (
+        <p role="alert" className="font-body text-body-sm text-light-error">
+          The picture could not be made in this browser. Try another browser.
+        </p>
+      )}
       <button
         type="submit"
-        disabled={!report || empty}
+        disabled={!drawn}
         className="comic-btn comic-cta press self-start px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
       >
         <Icon name="arrow_downward" className="text-title-md" />
-        Export analytics
+        Save picture
       </button>
+      {report && !empty && (
+        <canvas
+          ref={canvas}
+          role="img"
+          aria-label={`${period}. ${summary} ${report.categories.map((c) => `${c.category}: ${formatINR(c.total)}.`).join(' ')}`}
+          className="w-full max-w-[420px] rounded-md border border-light-outline"
+        />
+      )}
     </form>
   );
 }

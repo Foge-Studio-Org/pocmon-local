@@ -1,4 +1,4 @@
-// Run with `npm test`. Covers which entries an export includes and what goes in the file.
+// Run with `npm test`. Covers which entries an export includes and the bars it draws.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
@@ -7,7 +7,7 @@ registerHooks({
   resolve: (name, context, next) =>
     next(name.startsWith('.') && !/\.\w+$/.test(name) ? (name === '../types' ? '../types/index.ts' : `${name}.ts`) : name, context),
 });
-const { buildReport, reportToCsv } = await import('../src/utils/report.ts');
+const { axisTop, buildReport } = await import('../src/utils/report.ts');
 
 const now = new Date('2026-12-24T09:00');
 const row = (date, amount, more = {}) => ({ id: date, date, type: 'out', category: 'Food', amount, createdAt: 1, ...more });
@@ -28,15 +28,22 @@ test('averages count from the first entry, and no entries is not an error', () =
   assert.equal(buildReport([], null, now).entries.length, 0);
 });
 
-test('the file keeps notes intact and never lets one run as a formula', () => {
-  const rows = [
-    row('2026-12-24', 10.1, { note: 'tea, "large"' }),
-    row('2026-12-23', 20.2, { note: '=HYPERLINK("x")' }),
-    row('2026-12-22', 50, { type: 'in', category: 'Pocket Money' }),
-  ];
-  const csv = reportToCsv(buildReport(rows, 7, now), 'Last 7 days');
-  assert.ok(csv.includes('Money spent,30.3\r\n'));
-  assert.ok(csv.includes('Received minus spent,19.7\r\n'));
-  assert.ok(csv.includes('2026-12-24,Spent,Food,10.1,"tea, ""large"""\r\n'));
-  assert.ok(csv.includes(`"'=HYPERLINK(""x"")"`));
+test('the bars add up to the total, whatever the period', () => {
+  const rows = [row('2026-12-24', 1), row('2026-12-17', 2), row('2026-10-02', 4), row('2025-03-05', 8), row('2019-01-01', 16)];
+  const trend = (days) => {
+    const report = buildReport(rows, days, now);
+    assert.equal(report.trend.bars.reduce((sum, b) => sum + b.spent, 0), report.spent);
+    assert.equal(report.trend.bars[0].from, report.from);
+    return [report.trend.unit, report.trend.bars.length];
+  };
+  assert.deepEqual(trend(1), ['day', 1]);
+  assert.deepEqual(trend(30), ['day', 30]);
+  assert.deepEqual(trend(90), ['week', 13]);
+  assert.deepEqual(trend(365), ['month', 13]);
+  assert.deepEqual(trend(null), ['year', 8]);
+  assert.deepEqual(buildReport(rows, 8, now).trend.bars.map((b) => b.spent), [2, 0, 0, 0, 0, 0, 0, 1]);
+});
+
+test('the axis always fits the tallest bar', () => {
+  assert.deepEqual([1, 3, 9, 10, 1011, 45000].map(axisTop), [1, 4, 10, 10, 2000, 60000]);
 });
