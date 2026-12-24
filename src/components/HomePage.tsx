@@ -11,6 +11,8 @@ interface HomePageProps {
   onStart: (mode: 'in' | 'up') => void;
   /** Open a legal page (Privacy Policy or Terms & Conditions). */
   onLegal: (page: 'privacy' | 'terms') => void;
+  /** Open the guide to adding Pocmon to an iPhone. */
+  onIphone: () => void;
 }
 
 function PlayStoreLink(): JSX.Element {
@@ -146,7 +148,7 @@ function SavingsCalculator(): JSX.Element {
 }
 
 /** Public landing / home page shown before sign-in and after logout. */
-export function HomePage({ onStart, onLegal }: HomePageProps): JSX.Element {
+export function HomePage({ onStart, onLegal, onIphone }: HomePageProps): JSX.Element {
   const shell = useRef<HTMLDivElement>(null);
   useLandingMotion(shell);
 
@@ -180,6 +182,10 @@ export function HomePage({ onStart, onLegal }: HomePageProps): JSX.Element {
                 Create your account
               </button>
               <PlayStoreLink />
+              <button type="button" onClick={onIphone} className="landing-button landing-button-outline">
+                <Icon name="add_square" className="landing-icon" />
+                Add to iPhone
+              </button>
             </div>
           </div>
 
@@ -278,6 +284,10 @@ export function HomePage({ onStart, onLegal }: HomePageProps): JSX.Element {
               Create your account
             </button>
             <PlayStoreLink />
+            <button type="button" onClick={onIphone} className="landing-button landing-button-outline">
+              <Icon name="add_square" className="landing-icon" />
+              Add to iPhone
+            </button>
           </div>
         </section>
 
