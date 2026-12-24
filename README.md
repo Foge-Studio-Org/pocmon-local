@@ -12,6 +12,7 @@ npm run dev
 ```
 
 Then open the URL it prints (http://localhost:8000).
+Make sure to select the mobile view in inspect tab for better experience. 
 
 ## Sign in
 
