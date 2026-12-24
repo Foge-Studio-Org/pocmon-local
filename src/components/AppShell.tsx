@@ -159,6 +159,7 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
               targets: data.targets,
             }}
             onPrivacy={() => setLegalPage('privacy')}
+            onTerms={() => setLegalPage('terms')}
           />
         );
       default:
@@ -273,17 +274,10 @@ export function AppShell({ user, auth, tour }: AppShellProps): JSX.Element {
                   <span className="font-mono text-mono-sm font-medium uppercase text-dark-on-surface-variant tabular-nums">AUTO-SAVE</span>
                 </div>
                 <p className="reserve-dark-headline font-headline font-bold text-dark-on-surface tabular-nums pt-1">{balance}</p>
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-dark-outline bg-dark-surface/70 px-3 py-1 text-dark-on-surface-variant">
-                  <svg className="w-3.5 h-3.5 shrink-0 text-dark-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M7 17L17 7" /><path d="M8 7h9v9" />
-                  </svg>
-                  <span className="font-mono text-mono-sm font-medium tabular-nums">+4.2% monthly pace</span>
-                </div>
               </div>
             ) : (
               <div className="w-full rounded-xl border border-light-outline bg-light-surface/60 backdrop-blur-md px-gutter-lg py-gutter-lg flex flex-col items-center gap-gutter-xs">
                 <p className="font-headline text-headline-lg-mobile text-light-on-surface tabular-nums">{balance}</p>
-                <p className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+4.2% monthly pace</p>
               </div>
             )
           ) : (

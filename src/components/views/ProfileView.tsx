@@ -14,6 +14,7 @@ interface ProfileViewProps {
   badges: Badge[];
   financeData: FinanceData;
   onPrivacy: () => void;
+  onTerms: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
 }
@@ -24,7 +25,7 @@ function accountKind(user: UserAccount): string {
   return 'Local profile';
 }
 
-export function ProfileView({ user, auth, badges, financeData, onPrivacy, theme, onToggleTheme }: ProfileViewProps): JSX.Element {
+export function ProfileView({ user, auth, badges, financeData, onPrivacy, onTerms, theme, onToggleTheme }: ProfileViewProps): JSX.Element {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user.name);
   const [country, setCountry] = useState(user.country ?? '');
@@ -299,6 +300,14 @@ export function ProfileView({ user, auth, badges, financeData, onPrivacy, theme,
         >
           <Icon name="shield" className="text-title-md" />
           Privacy
+        </button>
+        <button
+          type="button"
+          onClick={onTerms}
+          className="comic-btn press self-start bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+        >
+          <Icon name="description" className="text-title-md" />
+          Terms &amp; Conditions
         </button>
         <button
           type="button"

@@ -154,8 +154,8 @@ function PrivacyBody(): JSX.Element {
       <Section title="9. Contact">
         <p className={pClass}>
           Questions about your privacy? Email{' '}
-          <a href="mailto:privacy@pocmon.app" className={mailClass}>
-            privacy@pocmon.app
+          <a href="mailto:fogestudio.in@gmail.com" className={mailClass}>
+            fogestudio.in@gmail.com
           </a>
           .
         </p>
@@ -203,43 +203,36 @@ function TermsBody({ onNavigate }: { onNavigate: (page: LegalKind) => void }): J
           . You're responsible for the accuracy of what you enter.
         </p>
       </Section>
-      <Section title="6. Plans & payment">
-        <p className={pClass}>
-          Pocmon may offer free and paid plans. If you buy a paid plan, the price and billing period are
-          shown before you pay. You can cancel a subscription at any time; access continues until the end
-          of the paid period.
-        </p>
-      </Section>
-      <Section title="7. Availability">
+      <Section title="6. Availability">
         <p className={pClass}>
           We work to keep Pocmon running, but we can't promise it will always be available or error-free.
           Features may change or be removed as the app evolves.
         </p>
       </Section>
-      <Section title="8. Limitation of liability">
+      <Section title="7. Limitation of liability">
         <p className={pClass}>
           Pocmon is provided "as is." To the extent allowed by law, we aren't liable for financial
           decisions you make, or for losses arising from using the app. Always use your own judgement
           with money.
         </p>
       </Section>
-      <Section title="9. Ending your use">
+      <Section title="8. Ending your use">
         <p className={pClass}>
           You can stop using Pocmon and delete your account at any time. We may suspend accounts that break
           these terms.
         </p>
       </Section>
-      <Section title="10. Changes">
+      <Section title="9. Changes">
         <p className={pClass}>
           We may update these terms as Pocmon grows. We'll change the "last updated" date and flag
           significant changes in the app. Continuing to use Pocmon means you accept the updated terms.
         </p>
       </Section>
-      <Section title="11. Contact">
+      <Section title="10. Contact">
         <p className={pClass}>
           Questions about these terms? Email{' '}
-          <a href="mailto:hello@pocmon.app" className={mailClass}>
-            hello@pocmon.app
+          <a href="mailto:fogestudio.in@gmail.com" className={mailClass}>
+            fogestudio.in@gmail.com
           </a>
           .
         </p>
