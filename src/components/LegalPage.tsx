@@ -15,12 +15,42 @@ interface LegalPageProps {
  *  the code stores and sends: update it whenever that changes. */
 export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Element {
   const isPrivacy = page === 'privacy';
-  const wrap = 'mx-auto max-w-3xl px-page-margin-mobile lg:px-page-margin-web';
 
   // Open each legal page at the top, not wherever the previous view was scrolled.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [page]);
+
+  return (
+    <PageShell onBack={onBack}>
+      <div>
+        <h1 className="font-display text-display-lg-mobile lg:text-display-lg">
+          {isPrivacy ? 'Privacy Policy' : 'Terms & Conditions'}
+        </h1>
+        <p className="font-body text-body-sm text-ink-secondary mt-gutter-sm">
+          Last updated: 24 December 2026
+        </p>
+      </div>
+
+      {isPrivacy ? <PrivacyBody /> : <TermsBody onNavigate={onNavigate} />}
+
+      <div className="pt-gutter-sm">
+        <button
+          type="button"
+          onClick={() => onNavigate(isPrivacy ? 'terms' : 'privacy')}
+          className="comic-btn press bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+        >
+          <Icon name="description" className="text-title-md" />
+          {isPrivacy ? 'Read the Terms & Conditions' : 'Read the Privacy Policy'}
+        </button>
+      </div>
+    </PageShell>
+  );
+}
+
+/** The header and layout of a public reading page, with a way back. */
+export function PageShell({ onBack, children }: { onBack: () => void; children: ReactNode }): JSX.Element {
+  const wrap = 'mx-auto max-w-3xl px-page-margin-mobile lg:px-page-margin-web';
 
   return (
     <div className="min-h-screen bg-mint-cream text-ink-primary">
@@ -40,29 +70,7 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
         </div>
       </header>
 
-      <main className={`${wrap} py-section flex flex-col gap-gutter-lg`}>
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">
-            {isPrivacy ? 'Privacy Policy' : 'Terms & Conditions'}
-          </h1>
-          <p className="font-body text-body-sm text-ink-secondary mt-gutter-sm">
-            Last updated: 24 December 2026
-          </p>
-        </div>
-
-        {isPrivacy ? <PrivacyBody /> : <TermsBody onNavigate={onNavigate} />}
-
-        <div className="pt-gutter-sm">
-          <button
-            type="button"
-            onClick={() => onNavigate(isPrivacy ? 'terms' : 'privacy')}
-            className="comic-btn press bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
-          >
-            <Icon name="description" className="text-title-md" />
-            {isPrivacy ? 'Read the Terms & Conditions' : 'Read the Privacy Policy'}
-          </button>
-        </div>
-      </main>
+      <main className={`${wrap} py-section flex flex-col gap-gutter-lg`}>{children}</main>
     </div>
   );
 }

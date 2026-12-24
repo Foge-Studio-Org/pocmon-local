@@ -1,16 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { UseAuth } from '../hooks/useAuth';
 import { HomePage } from './HomePage';
 import { AuthPage } from './AuthPage';
 import { LegalPage } from './LegalPage';
-
+import { IphonePage } from './IphonePage';
 
 /** Public shell shown when no profile is active: the home page, with the
  *  sign-in form and the legal pages reached from its buttons. */
 export function Landing({ auth }: { auth: UseAuth }): JSX.Element {
-  const [view, setView] = useState<'home' | 'auth'>('home');
+  const [view, setView] = useState<'home' | 'auth' | 'iphone'>('home');
   const [legal, setLegal] = useState<'privacy' | 'terms' | null>(null);
   const [mode, setMode] = useState<'in' | 'up'>('in');
+
+  useEffect(() => {
+    if (view === 'iphone') window.scrollTo(0, 0);
+  }, [view]);
 
   const legalPage = legal && <LegalPage page={legal} onBack={() => setLegal(null)} onNavigate={setLegal} />;
 
@@ -26,6 +30,7 @@ export function Landing({ auth }: { auth: UseAuth }): JSX.Element {
     );
   }
   if (legalPage) return legalPage;
+  if (view === 'iphone') return <IphonePage onBack={() => setView('home')} />;
   return (
     <HomePage
       onStart={(next) => {
@@ -33,6 +38,7 @@ export function Landing({ auth }: { auth: UseAuth }): JSX.Element {
         setView('auth');
       }}
       onLegal={setLegal}
+      onIphone={() => setView('iphone')}
     />
   );
 }
