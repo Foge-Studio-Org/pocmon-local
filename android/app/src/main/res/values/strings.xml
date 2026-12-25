@@ -4,4 +4,7 @@
     <string name="title_activity_main">Pocmon</string>
     <string name="package_name">com.fogestudio.pocmon</string>
     <string name="custom_url_scheme">com.fogestudio.pocmon</string>
+    <!-- Google's test IDs, which show test ads and earn nothing. PLAY-STORE.md says how to get your own. -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="admob_banner_id">ca-app-pub-3940256099942544/6300978111</string>
 </resources>

@@ -75,16 +75,22 @@ export function saveSession(userId: string | null): void {
   else write(SESSION_KEY, userId);
 }
 
-export function loadAttempts(): Attempts {
-  const saved = read<unknown>(ATTEMPTS_KEY, null);
+function allAttempts(): Record<string, unknown> {
+  const all = read<unknown>(ATTEMPTS_KEY, null);
+  return isRecord(all) ? all : {};
+}
+
+/** Counted for each account, so signing in to one does not clear the count of another. */
+export function loadAttempts(userId: string): Attempts {
+  const saved = allAttempts()[userId];
   return isRecord(saved) && isAmount(saved.count) && isAmount(saved.until)
     ? { count: saved.count, until: saved.until }
     : { count: 0, until: 0 };
 }
 
-export function saveAttempts(attempts: Attempts | null): void {
-  if (attempts) write(ATTEMPTS_KEY, attempts);
-  else remove(ATTEMPTS_KEY);
+export function saveAttempts(userId: string, attempts: Attempts | null): void {
+  const { [userId]: _old, ...others } = allAttempts();
+  write(ATTEMPTS_KEY, attempts ? { ...others, [userId]: attempts } : others);
 }
 
 /** Run `onChange` when another tab signs in or out. */
@@ -212,6 +218,7 @@ export function clearAccountData(userId: string): void {
   clearFinanceData(userId);
   remove(`${UNSYNCED_PREFIX}${userId}`);
   remove(`${BADGES_PREFIX}${userId}`);
+  saveAttempts(userId, null);
   const pending = read<{ ownerId?: string } | null>(PENDING_GOOGLE_IMPORT_KEY, null);
   // One without an owner is left from a Google sign-in that was never finished.
   if (pending && (!pending.ownerId || pending.ownerId === userId)) clearPendingGoogleImport();

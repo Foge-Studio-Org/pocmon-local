@@ -15,6 +15,7 @@ export const PocmonNative = registerPlugin<DiskStorage & {
   saveFile(file: { name: string; type: string; data: string }): Promise<{ saved: boolean }>;
   googleIdToken(options: { clientId: string }): Promise<{ idToken: string }>;
   setBackground(options: { color: string }): Promise<void>;
+  setBanner(options: { visible: boolean }): Promise<void>;
 }>('Pocmon');
 
 /** Match the status and navigation bars to the app's theme. The colours are --surface-rgb in index.css. */
@@ -42,6 +43,15 @@ export function useBackButton(onBack: () => void): void {
     backHandlers.push(handler);
     return () => void backHandlers.splice(backHandlers.indexOf(handler), 1);
   }, []);
+}
+
+/** Show the ad above the page while `visible`. Only the Android app has one. */
+export function useBanner(visible: boolean): void {
+  useEffect(() => {
+    if (!isNative || !visible) return;
+    void PocmonNative.setBanner({ visible: true });
+    return () => void PocmonNative.setBanner({ visible: false });
+  }, [visible]);
 }
 
 /** While a form holds something unsaved, Android's back button asks before it does what it did without the form. */

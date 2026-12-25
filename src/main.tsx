@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { CrashGuard } from './components/CrashGuard';
+import { PublicPage, publicPageAt } from './components/LegalPage';
 import { keepStorage } from './utils/keepStorage';
 import { PocmonNative, isNative } from './utils/native';
 import '@fontsource-variable/anek-latin/wdth.css';
@@ -18,11 +20,14 @@ document.addEventListener('beforeinput', (event) => {
   }
 });
 
+// Google Play links to these pages, so they open for anyone, without the app around them.
+const publicPage = publicPageAt(window.location.pathname);
+
 const root = createRoot(container);
 const start = (): void =>
   root.render(
     <StrictMode>
-      <App />
+      <CrashGuard>{publicPage ? <PublicPage page={publicPage} /> : <App />}</CrashGuard>
     </StrictMode>,
   );
 

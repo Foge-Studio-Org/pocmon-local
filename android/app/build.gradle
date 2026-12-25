@@ -15,8 +15,8 @@ android {
     defaultConfig {
         applicationId "com.fogestudio.pocmon"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 2
-        versionName "1.1"
+        versionCode 4
+        versionName "1.3"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -50,6 +50,11 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Ads, for PocmonPlugin. Google Play lists this SDK as certified for apps that children use. It does not list the
+    // newer com.google.android.libraries.ads.mobile.sdk, so check the list before changing to it.
+    implementation "com.google.android.gms:play-services-ads:25.6.0"
+    // The ads SDK asks for 2.7.0, whose shrinker rules are too old: the release app would crash as it opens.
+    implementation "androidx.work:work-runtime:2.12.0"
     // Google sign-in, for PocmonPlugin
     implementation "androidx.credentials:credentials:1.6.0"
     implementation "androidx.credentials:credentials-play-services-auth:1.6.0"

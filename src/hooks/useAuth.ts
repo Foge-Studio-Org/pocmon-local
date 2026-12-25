@@ -199,17 +199,19 @@ export function useAuth(): UseAuth {
     if (!password) return { ok: false, error: 'Enter your password.' };
     // shortcut: this browser holds both the limit and the accounts, so someone with developer
     // tools can clear it. Move email accounts to a server for a limit that holds.
-    const wait = minutesToWait(loadAttempts(), Date.now());
+    let user = findByEmail(email);
+    // Emails without an account share one count.
+    const attemptsId = user?.id ?? 'unknown';
+    const wait = minutesToWait(loadAttempts(attemptsId), Date.now());
     if (wait > 0) {
       return { ok: false, error: `Too many wrong passwords. Try again in ${wait} ${wait === 1 ? 'minute' : 'minutes'}.` };
     }
-    let user = findByEmail(email);
     try {
       if (!user || !(await verifyPassword(password, user.passwordHash))) {
-        saveAttempts(afterWrongPassword(loadAttempts(), Date.now()));
+        saveAttempts(attemptsId, afterWrongPassword(loadAttempts(attemptsId), Date.now()));
         return { ok: false, error: 'Email or password is incorrect.' };
       }
-      saveAttempts(null);
+      saveAttempts(attemptsId, null);
       if (isLegacyHash(user.passwordHash)) {
         const upgraded = { ...user, passwordHash: await hashPassword(password) };
         saveUsers(loadUsers().map((u) => (u.id === upgraded.id ? upgraded : u)));

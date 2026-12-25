@@ -8,7 +8,7 @@ import { currencyForCountry } from '../utils/currency';
 import { setActiveCurrency, formatINR } from '../utils/format';
 import { dayNote, firstNameOf, greeting } from '../utils/greeting';
 import { hasFinanceData } from '../utils/merge';
-import { leaveApp, matchSystemBars, useBackButton, useKeyboardOpen } from '../utils/native';
+import { leaveApp, matchSystemBars, useBackButton, useBanner, useKeyboardOpen } from '../utils/native';
 import { loadSeenBadges, saveSeenBadges } from '../utils/storage';
 import { TransactionsView } from './views/TransactionsView';
 import { CalendarView } from './views/CalendarView';
@@ -112,6 +112,8 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
   useBackButton(() => (active === 'overview' || isNew ? leaveApp() : setActive('overview')));
 
   const keyboardOpen = useKeyboardOpen();
+  // Only on this screen: elsewhere it would sit near a form or a chat, where Google does not allow ads.
+  useBanner(active === 'overview' && !isNew && !data.loading && !legalPage);
 
   // Keyboard shortcut: "N" jumps to the quick-add (Transactions) screen.
   useEffect(() => {
@@ -270,7 +272,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
               <NavButton keyName="transactions" label="Transactions" active={active === 'transactions'} onClick={() => setActive('transactions')} icon="receipt" wideOnly />
               <NavButton keyName="goals" label="Budget" active={active === 'goals'} onClick={() => setActive('goals')} icon="budget" />
               <li className="md:order-first md:mb-gutter-sm">
-                <button type="button" onClick={() => setActive('transactions')} className="reserve-nav-item comic-btn comic-cta press w-12 h-11">
+                <button type="button" data-tour="add" onClick={() => setActive('transactions')} className="reserve-nav-item comic-btn comic-cta press w-12 h-11">
                   <Icon name="add" className="text-title-md" />
                   <span className="reserve-nav-label">Add entry</span>
                 </button>
@@ -328,7 +330,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
 
 function AccountButton({ onClick }: { onClick: () => void }): JSX.Element {
   return (
-    <button type="button" aria-label="Account" onClick={onClick} className="comic-btn press w-11 h-11 shrink-0 md:hidden">
+    <button type="button" data-tour="profile" aria-label="Account" onClick={onClick} className="comic-btn press w-11 h-11 shrink-0 md:hidden">
       <Icon name="person" className="text-title-md" />
     </button>
   );
@@ -356,7 +358,7 @@ function NavButton({
     <li className={`${wideOnly ? 'max-md:hidden' : ''} ${className}`}>
       <button
         type="button"
-        data-nav-item={keyName}
+        data-tour={keyName}
         aria-current={active ? 'page' : undefined}
         onClick={onClick}
         className={`reserve-nav-item press flex items-center justify-center w-12 h-11 rounded-md ${
