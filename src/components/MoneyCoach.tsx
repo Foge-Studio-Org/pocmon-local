@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import type { FinanceStats, SavingsTarget, Transaction } from '../types';
-import { answerLocalCoachQuestion, COACH_SUGGESTIONS } from '../utils/moneyCoach';
+import { answerLocalCoachQuestion, COACH_SUGGESTION_GROUPS } from '../utils/moneyCoach';
 import { Icon } from './ui/Icon';
 
 interface MoneyCoachProps {
@@ -19,12 +19,13 @@ interface ChatMessage {
 const WELCOME: ChatMessage = {
   id: 0,
   role: 'assistant',
-  text: 'Ask about your balance, spending, budget, savings targets or no-spend streak. Answers are calculated from the entries you have added.',
+  text: 'Ask about your balance, spending for any period, categories, income, budget, savings targets or streaks. Type "help" to see everything. Answers are calculated from the entries you have added.',
 };
 
 export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): JSX.Element {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [question, setQuestion] = useState('');
+  const [topic, setTopic] = useState(0);
   const nextId = useRef(1);
   const transcriptRef = useRef<HTMLOListElement>(null);
 
@@ -105,13 +106,28 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
       </ol>
 
       <div className="border-t border-light-outline p-gutter-lg flex flex-col gap-gutter-md">
-        <div className="flex items-center justify-between gap-gutter-sm">
+        <div className="flex items-center gap-gutter-sm flex-wrap" role="group" aria-label="Suggested question topics">
           <span className="font-label text-label-sm text-light-on-surface-variant">
             Suggested questions
           </span>
+          {COACH_SUGGESTION_GROUPS.map((group, index) => (
+            <button
+              key={group.topic}
+              type="button"
+              aria-pressed={topic === index}
+              onClick={() => setTopic(index)}
+              className={`press rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ${
+                topic === index
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:bg-light-surface-variant'
+              }`}
+            >
+              {group.topic}
+            </button>
+          ))}
         </div>
-        <div className="flex flex-wrap gap-gutter-xs max-h-24 overflow-y-auto">
-          {COACH_SUGGESTIONS.map((suggestion) => (
+        <div className="flex flex-wrap gap-gutter-xs max-h-28 overflow-y-auto">
+          {COACH_SUGGESTION_GROUPS[topic].questions.map((suggestion) => (
             <button
               key={suggestion}
               type="button"
