@@ -8,7 +8,7 @@ import { currencyForCountry } from '../utils/currency';
 import { setActiveCurrency, formatINR } from '../utils/format';
 import { dayNote, firstNameOf, greeting } from '../utils/greeting';
 import { hasFinanceData } from '../utils/merge';
-import { leaveApp, matchSystemBars, useBackButton } from '../utils/native';
+import { leaveApp, matchSystemBars, useBackButton, useKeyboardOpen } from '../utils/native';
 import { loadSeenBadges, saveSeenBadges } from '../utils/storage';
 import { TransactionsView } from './views/TransactionsView';
 import { CalendarView } from './views/CalendarView';
@@ -103,13 +103,15 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
   // spent) auto-fire to the device's notification centre; a first-run prompt
   // asks for permission.
   const notifyAlerts = useMemo(
-    () => stats.alerts.filter((a) => ['promise-broken', 'streak', 'budget'].includes(a.id)),
+    () => stats.alerts.filter((a) => ['promise-broken', 'streak', 'balance', 'budget'].includes(a.id)),
     [stats.alerts],
   );
   const { permission, request } = useSystemNotifications(notifyAlerts, !data.loading);
 
   // The welcome and the tour cover the app, so there Back leaves it too.
   useBackButton(() => (active === 'overview' || isNew ? leaveApp() : setActive('overview')));
+
+  const keyboardOpen = useKeyboardOpen();
 
   // Keyboard shortcut: "N" jumps to the quick-add (Transactions) screen.
   useEffect(() => {
@@ -139,7 +141,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
     );
   }
 
-  const budgetAlert = stats.alerts.find((a) => a.id === 'budget');
+  const moneyAlerts = stats.alerts.filter((a) => a.id === 'balance' || a.id === 'budget');
 
   const renderView = (): JSX.Element => {
     switch (active) {
@@ -172,6 +174,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
             onAddTarget={data.addTarget}
             onUpdateTarget={data.updateTarget}
             onRemoveTarget={data.removeTarget}
+            onRestoreTarget={data.restoreTarget}
           />
         );
       case 'coach':
@@ -207,15 +210,15 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
                 {formatINR(stats.currentBalance)}
               </p>
             </section>
-            {budgetAlert && (
-              <div role="status" className="comic-card p-5 sm:px-gutter-xl flex items-start gap-gutter-md">
+            {moneyAlerts.map((alert) => (
+              <div key={alert.id} role="status" className="comic-card p-5 sm:px-gutter-xl flex items-start gap-gutter-md">
                 <Icon name="warning" className="text-headline-sm text-light-primary shrink-0" />
                 <div>
-                  <p className="font-display text-title-md text-ink-primary">{budgetAlert.title}</p>
-                  <p className="font-body text-body-md text-ink-secondary">{budgetAlert.message}</p>
+                  <p className="font-display text-title-md text-ink-primary">{alert.title}</p>
+                  <p className="font-body text-body-md text-ink-secondary">{alert.message}</p>
                 </div>
               </div>
-            )}
+            ))}
             <SectionCard title="No-spend streak" icon="fire">
               <Streak transactions={data.transactions} />
             </SectionCard>
@@ -235,7 +238,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
 
   return (
     <div className="min-h-screen bg-light-surface text-light-on-surface">
-      <main className="reserve-frame flex flex-col justify-between">
+      <main className="reserve-frame flex flex-col justify-between md:flex-row-reverse">
         <section className="w-full reserve-page-flow">
           <header className="mb-gutter-lg flex items-start justify-between gap-gutter-md">
             <div className="min-w-0">
@@ -258,18 +261,23 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
           {renderView()}
         </section>
 
-        <footer className="w-full">
-          <nav aria-label="Primary navigation" className="w-full rounded-xl border border-light-outline bg-light-surface p-gutter-xs">
-            <ul className="grid grid-cols-5 items-center justify-items-center">
+        {/* A bar along the bottom on phones, a rail on tablets and a sidebar on desktops.
+            The keyboard leaves little room on a phone, so the form gets all of it. */}
+        <footer className={`reserve-nav w-full ${keyboardOpen ? 'max-md:hidden' : ''}`}>
+          <nav aria-label="Primary navigation" className="w-full h-full rounded-xl border border-light-outline bg-light-surface p-gutter-xs md:rounded-none md:border-0 md:p-0">
+            <ul className="grid grid-cols-5 items-center justify-items-center md:flex md:flex-col md:items-stretch md:gap-gutter-xs md:h-full">
               <NavButton keyName="overview" label="Overview" active={active === 'overview'} onClick={() => setActive('overview')} icon="overview" />
+              <NavButton keyName="transactions" label="Transactions" active={active === 'transactions'} onClick={() => setActive('transactions')} icon="receipt" wideOnly />
               <NavButton keyName="goals" label="Budget" active={active === 'goals'} onClick={() => setActive('goals')} icon="budget" />
-              <li>
-                <button type="button" aria-label="Quick add" onClick={() => setActive('transactions')} className="comic-btn comic-cta press w-12 h-11">
+              <li className="md:order-first md:mb-gutter-sm">
+                <button type="button" onClick={() => setActive('transactions')} className="reserve-nav-item comic-btn comic-cta press w-12 h-11">
                   <Icon name="add" className="text-title-md" />
+                  <span className="reserve-nav-label">Add entry</span>
                 </button>
               </li>
               <NavButton keyName="calendar" label="Calendar" active={active === 'calendar'} onClick={() => setActive('calendar')} icon="calendar" />
               <NavButton keyName="coach" label="Money Coach" active={active === 'coach'} onClick={() => setActive('coach')} icon="coach" />
+              <NavButton keyName="profile" label="Profile" active={active === 'profile'} onClick={() => setActive('profile')} icon="person" wideOnly className="md:mt-auto" />
             </ul>
           </nav>
         </footer>
@@ -320,7 +328,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
 
 function AccountButton({ onClick }: { onClick: () => void }): JSX.Element {
   return (
-    <button type="button" aria-label="Account" onClick={onClick} className="comic-btn press w-11 h-11 shrink-0">
+    <button type="button" aria-label="Account" onClick={onClick} className="comic-btn press w-11 h-11 shrink-0 md:hidden">
       <Icon name="person" className="text-title-md" />
     </button>
   );
@@ -332,22 +340,26 @@ function NavButton({
   active,
   onClick,
   icon,
+  wideOnly = false,
+  className = '',
 }: {
   keyName: NavKey;
   label: string;
   active: boolean;
   onClick: () => void;
-  icon: 'overview' | 'budget' | 'calendar' | 'coach';
+  icon: 'overview' | 'budget' | 'calendar' | 'coach' | 'receipt' | 'person';
+  /** Phones reach this screen another way, so their bar leaves it out. */
+  wideOnly?: boolean;
+  className?: string;
 }): JSX.Element {
   return (
-    <li>
+    <li className={`${wideOnly ? 'max-md:hidden' : ''} ${className}`}>
       <button
         type="button"
         data-nav-item={keyName}
-        aria-label={label}
         aria-current={active ? 'page' : undefined}
         onClick={onClick}
-        className={`press flex items-center justify-center w-12 h-11 rounded-md ${
+        className={`reserve-nav-item press flex items-center justify-center w-12 h-11 rounded-md ${
           active
             ? 'bg-light-surface-variant text-light-primary'
             : 'text-light-on-surface-variant hover:text-light-primary'
@@ -358,6 +370,7 @@ function NavButton({
         ) : (
           <Icon name={icon} className="text-title-md" />
         )}
+        <span className="reserve-nav-label">{label}</span>
       </button>
     </li>
   );

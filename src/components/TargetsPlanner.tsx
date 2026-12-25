@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type { FieldErrors, TargetPlan } from '../types';
+import type { FieldErrors, SavingsTarget, TargetPlan } from '../types';
 import type { TargetDraft } from '../hooks/useFinanceData';
 import { validateGoal, hasErrors } from '../utils/validation';
 import type { GoalInput } from '../utils/validation';
 import { formatDate, formatINR, todayISO, currencySymbol } from '../utils/format';
+import { useUnsavedGuard } from '../utils/native';
 import { Icon } from './ui/Icon';
+import { UndoToast } from './ui/UndoToast';
 
 interface TargetsPlannerProps {
   plans: TargetPlan[];
   onAdd: (draft: TargetDraft) => void;
   onUpdate: (id: string, draft: TargetDraft) => void;
   onRemove: (id: string) => void;
+  onRestore: (target: SavingsTarget) => void;
 }
 
 interface TargetForm {
@@ -24,8 +27,9 @@ function emptyForm(): TargetForm {
   return { label: '', amount: '', date: '' };
 }
 
-export function TargetsPlanner({ plans, onAdd, onUpdate, onRemove }: TargetsPlannerProps): JSX.Element {
+export function TargetsPlanner({ plans, onAdd, onUpdate, onRemove, onRestore }: TargetsPlannerProps): JSX.Element {
   const [adding, setAdding] = useState(false);
+  const [undo, setUndo] = useState<SavingsTarget | null>(null);
 
   const totalRemaining = plans.reduce((sum, p) => sum + p.remaining, 0);
   const totalDaily = plans.reduce((sum, p) => sum + p.dailyNeeded, 0);
@@ -58,7 +62,15 @@ export function TargetsPlanner({ plans, onAdd, onUpdate, onRemove }: TargetsPlan
       {plans.length > 0 && (
         <ul className="flex flex-col gap-gutter-md">
           {plans.map((plan) => (
-            <TargetCard key={plan.target.id} plan={plan} onUpdate={onUpdate} onRemove={onRemove} />
+            <TargetCard
+              key={plan.target.id}
+              plan={plan}
+              onUpdate={onUpdate}
+              onRemove={(id) => {
+                onRemove(id);
+                setUndo(plan.target);
+              }}
+            />
           ))}
         </ul>
       )}
@@ -83,6 +95,18 @@ export function TargetsPlanner({ plans, onAdd, onUpdate, onRemove }: TargetsPlan
           <Icon name="add" className="text-title-md" />
           Add a target
         </button>
+      )}
+
+      {undo && (
+        <UndoToast
+          key={undo.id}
+          message="Target deleted"
+          onUndo={() => {
+            onRestore(undo);
+            setUndo(null);
+          }}
+          onClose={() => setUndo(null)}
+        />
       )}
     </div>
   );
@@ -119,9 +143,9 @@ function TargetCard({ plan, onUpdate, onRemove }: TargetCardProps): JSX.Element 
     ? 'Your balance covers this target'
     : plan.overdue
       ? `${formatDate(target.targetDate)} has passed, ${formatINR(plan.remaining)} left`
-      : plan.daysRemaining <= 0
+      : plan.daysRemaining === 1
         ? `Due today, ${formatINR(plan.remaining)} left`
-        : `By ${formatDate(target.targetDate)}, ${plan.daysRemaining} ${plan.daysRemaining === 1 ? 'day' : 'days'} left`;
+        : `By ${formatDate(target.targetDate)}, ${plan.daysRemaining} days left`;
 
   return (
     <li className="comic-card p-gutter-lg flex flex-col gap-gutter-md">
@@ -206,6 +230,8 @@ export function TargetFormBlock({
   onCancel,
 }: TargetFormBlockProps): JSX.Element {
   const [form, setForm] = useState<TargetForm>(initial);
+  // Without a title this is the welcome, where Back only puts the app away.
+  useUnsavedGuard(Boolean(title) && (form.label !== initial.label || form.amount !== initial.amount || form.date !== initial.date));
   const [errors, setErrors] = useState<FieldErrors<GoalInput>>({});
 
   const handleSubmit = (event: FormEvent): void => {

@@ -4,6 +4,7 @@ import { categoriesForType } from '../types';
 import type { FieldErrors, TransactionCategory, TransactionDraft, TransactionType } from '../types';
 import { validateTransaction, hasErrors } from '../utils/validation';
 import { todayISO, currencySymbol } from '../utils/format';
+import { useUnsavedGuard } from '../utils/native';
 import { Icon } from './ui/Icon';
 
 interface TransactionFormProps {
@@ -27,6 +28,12 @@ export function TransactionForm({
 }: TransactionFormProps): JSX.Element {
   const [draft, setDraft] = useState<TransactionDraft>(initial ?? emptyDraft());
   const [errors, setErrors] = useState<FieldErrors<TransactionDraft>>({});
+
+  useUnsavedGuard(
+    initial
+      ? (Object.keys(initial) as (keyof TransactionDraft)[]).some((field) => draft[field] !== initial[field])
+      : Boolean(draft.amount || draft.note),
+  );
 
   const set = <K extends keyof TransactionDraft>(field: K, value: TransactionDraft[K]): void => {
     setDraft((prev) => ({ ...prev, [field]: value }));

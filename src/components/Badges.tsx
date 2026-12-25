@@ -15,7 +15,7 @@ export function Badges({ badges }: BadgesProps): JSX.Element {
         <span className="font-headline text-title-md text-light-on-surface tabular-nums">
           {unlockedCount}
         </span>{' '}
-        of {badges.length} badges unlocked
+        of {badges.length} badges unlocked. Badges follow your current entries, budget and targets, so one can lock again when those change.
       </p>
       <ul className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-md">
         {badges.map((badge) => (

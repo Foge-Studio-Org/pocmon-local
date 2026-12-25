@@ -1,5 +1,5 @@
 /*
- * walt service worker — notifications only.
+ * Pocmon service worker — notifications only.
  *
  * Its sole job is to let the app show real OS / mobile notifications through
  * registration.showNotification(). The plain `new Notification()` constructor

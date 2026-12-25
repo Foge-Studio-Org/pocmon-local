@@ -61,7 +61,7 @@ export function Filters({ filters, onChange, onReset, active }: FiltersProps): J
         })}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+      <div className="grid grid-cols-1 sm:grid-cols-3 lg:max-xl:grid-cols-2 lg:max-xl:[&>:first-child]:col-span-2 gap-gutter-md">
         <LabeledControl label="Category">
           <select
             value={filters.category}

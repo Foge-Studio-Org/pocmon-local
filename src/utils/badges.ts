@@ -8,6 +8,8 @@ interface BadgeInputs {
   /** Progress of the savings target that is furthest along, 0 to 100. */
   targetPercent: number;
   budget: BudgetStatus;
+  /** More was spent than received, so the budget is not really being kept. */
+  overdrawn: boolean;
   noSpendStreak: number;
   promiseResults: readonly PromiseResult[];
 }
@@ -28,7 +30,8 @@ function ratio(value: number, target: number): number {
 
 /** Milestone badges unlocked directly from logged data (F7). */
 export function buildBadges(inputs: BadgeInputs): Badge[] {
-  const { transactions, currentBalance, hasTarget, targetPercent, budget, noSpendStreak, promiseResults } = inputs;
+  const { transactions, currentBalance, hasTarget, targetPercent, budget, overdrawn, noSpendStreak, promiseResults } = inputs;
+  const underBudget = budget.configured && budget.state === 'safe' && budget.spentThisMonth > 0 && !overdrawn;
   const keptCount = promiseResults.filter((r) => r.status === 'kept').length;
   const txnCount = transactions.length;
   const incomeCount = transactions.filter((t) => t.type === 'in').length;
@@ -96,8 +99,8 @@ export function buildBadges(inputs: BadgeInputs): Badge[] {
       label: 'Under budget',
       description: 'Within your monthly budget.',
       icon: 'check_circle',
-      unlocked: budget.configured && budget.state === 'safe' && budget.spentThisMonth > 0,
-      progress: budget.configured && budget.state === 'safe' && budget.spentThisMonth > 0 ? 1 : 0,
+      unlocked: underBudget,
+      progress: underBudget ? 1 : 0,
     },
     {
       id: 'promise-keeper',

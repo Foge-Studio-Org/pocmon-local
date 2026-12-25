@@ -18,7 +18,7 @@ import {
 } from '../utils/storage';
 import { hashPassword, isLegacyHash, verifyPassword, wrapLegacyHash } from '../utils/hash';
 import { afterWrongPassword, minutesToWait } from '../utils/attempts';
-import { isValidEmail } from '../utils/validation';
+import { signUpProblem } from '../utils/validation';
 import { createId } from '../utils/id';
 import { todayISO } from '../utils/format';
 import { buildDemoFinanceData } from '../data/demo';
@@ -195,6 +195,8 @@ export function useAuth(): UseAuth {
   }, []);
 
   const signIn = useCallback(async ({ email, password }: Credentials): Promise<AuthResult> => {
+    if (!email.trim()) return { ok: false, error: 'Enter your email address.' };
+    if (!password) return { ok: false, error: 'Enter your password.' };
     // shortcut: this browser holds both the limit and the accounts, so someone with developer
     // tools can clear it. Move email accounts to a server for a limit that holds.
     const wait = minutesToWait(loadAttempts(), Date.now());
@@ -225,9 +227,8 @@ export function useAuth(): UseAuth {
   const signUp = useCallback(
     async ({ name, email, password, country }: SignUpInput): Promise<AuthResult> => {
       const trimmedName = name.trim();
-      if (!trimmedName) return { ok: false, error: 'Enter your name.' };
-      if (!isValidEmail(email)) return { ok: false, error: 'Enter a valid email address.' };
-      if (password.length < 8) return { ok: false, error: 'Password must be at least 8 characters.' };
+      const problem = signUpProblem({ name, email, password });
+      if (problem) return { ok: false, error: problem };
       let passwordHash: string;
       try {
         passwordHash = await hashPassword(password);

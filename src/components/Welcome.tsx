@@ -77,7 +77,7 @@ export function Welcome({ user, stats, budget, targets, onAddMoney, onSaveBudget
                 ? 'Count your cash and what is in your bank or wallet apps. Your balance starts from here.'
                 : hasMoney
                   ? `You start with ${formatINR(stats.currentBalance)}.`
-                  : 'Skipped. You can add it as money received.'
+                  : `You start with ${formatINR(0)}. Add money when you receive it.`
             }
             open={step === MONEY}
             done={step > MONEY && hasMoney}
@@ -185,6 +185,11 @@ function MoneyForm({ onSave, onSkip }: { onSave: (draft: TransactionDraft) => vo
 
   const handleSubmit = (event: FormEvent): void => {
     event.preventDefault();
+    // Nothing to record: the balance starts at zero anyway.
+    if (amount.trim() && Number(amount) === 0) {
+      onSkip();
+      return;
+    }
     const draft: TransactionDraft = { date: todayISO(), type: 'in', category: 'Other', amount, note: 'Money in hand' };
     const problem = validateTransaction(draft).amount;
     setError(problem);

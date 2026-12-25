@@ -11,6 +11,7 @@ import { noSpendRuns, transactionsOnDate } from '../../utils/stats';
 import { validatePromise, hasErrors } from '../../utils/validation';
 import { formatINR, formatLongDate, todayISO, currencySymbol } from '../../utils/format';
 import { buildMonthGrid, isFutureISO } from '../../utils/calendar';
+import { useUnsavedGuard } from '../../utils/native';
 
 /** Received and spent amounts are differentiated in the selected-day details. */
 const SPENT_RED = 'var(--chart-spent)';
@@ -70,7 +71,7 @@ export function CalendarView({
 
   return (
     <div className="flex flex-col gap-gutter-xl">
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-gutter-xl items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-start">
       <SectionCard title="Calendar" icon="calendar">
         <Calendar
           month={month}
@@ -117,6 +118,7 @@ function PromiseEditor({ selectedIso, result, onSave, onDelete }: PromiseEditorP
   const [limit, setLimit] = useState<string>(result ? String(result.promise.limit) : '');
   const [errors, setErrors] = useState<FieldErrors<{ limit: string }>>({});
   const [justSaved, setJustSaved] = useState(false);
+  useUnsavedGuard(!justSaved && limit !== (result ? String(result.promise.limit) : ''));
 
   const handleSubmit = (event: FormEvent): void => {
     event.preventDefault();
@@ -181,7 +183,11 @@ function PromiseEditor({ selectedIso, result, onSave, onDelete }: PromiseEditorP
           {result && (
             <button
               type="button"
-              onClick={() => onDelete(result.promise.id)}
+              onClick={() => {
+                onDelete(result.promise.id);
+                setLimit('');
+                setJustSaved(false);
+              }}
               className="comic-btn comic-cta-ink press px-gutter-lg py-gutter-md text-label-md min-h-[44px]"
             >
               <Icon name="delete" className="text-title-md" />
@@ -283,9 +289,11 @@ function DayDetail({ dayTxns, dayIn, dayOut, result }: DayDetailProps): JSX.Elem
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="font-display text-title-md text-ink-primary break-words">
                       {t.note && t.note.length > 0 ? t.note : t.category}
+                      <span className="sr-only">, </span>
                     </span>
                     <span className="font-mono text-label-sm text-ink-secondary truncate">
                       {t.category}
+                      <span className="sr-only">, </span>
                     </span>
                   </div>
                   <span
@@ -416,6 +424,7 @@ function LegendRow({
           style={{ backgroundColor: color }}
         />
         <span className="truncate">{label}</span>
+        <span className="sr-only">, </span>
       </span>
       <span className="font-mono text-mono-sm tabular-nums text-light-on-surface-variant whitespace-nowrap shrink-0">
         {formatINR(amount)} ({Math.round(pct)}%)

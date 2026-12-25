@@ -53,11 +53,13 @@ export interface UseFinanceData {
   deleteTransaction: (id: string) => void;
   restoreTransaction: (transaction: Transaction) => void;
   setGoal: (goal: SavingsGoal) => void;
-  setBudget: (budget: BudgetSettings) => void;
+  /** null removes the budget. */
+  setBudget: (budget: BudgetSettings | null) => void;
   targets: SavingsTarget[];
   addTarget: (input: TargetDraft) => void;
   updateTarget: (id: string, input: TargetDraft) => void;
   removeTarget: (id: string) => void;
+  restoreTarget: (target: SavingsTarget) => void;
   promises: PlanPromise[];
   savePromise: (date: string, limit: number) => void;
   deletePromise: (id: string) => void;
@@ -252,7 +254,7 @@ export function useFinanceData(user: UserAccount): UseFinanceData {
   );
 
   const setBudget = useCallback(
-    (budget: BudgetSettings) => {
+    (budget: BudgetSettings | null) => {
       commit({ ...dataRef.current, budget });
     },
     [commit],
@@ -291,6 +293,14 @@ export function useFinanceData(user: UserAccount): UseFinanceData {
   const removeTarget = useCallback(
     (id: string) => {
       commit({ ...dataRef.current, targets: dataRef.current.targets.filter((t) => t.id !== id) });
+    },
+    [commit],
+  );
+
+  const restoreTarget = useCallback(
+    (target: SavingsTarget) => {
+      if (dataRef.current.targets.some((t) => t.id === target.id)) return;
+      commit({ ...dataRef.current, targets: [...dataRef.current.targets, target] });
     },
     [commit],
   );
@@ -371,6 +381,7 @@ export function useFinanceData(user: UserAccount): UseFinanceData {
     addTarget,
     updateTarget,
     removeTarget,
+    restoreTarget,
     promises: data.promises,
     savePromise,
     deletePromise,

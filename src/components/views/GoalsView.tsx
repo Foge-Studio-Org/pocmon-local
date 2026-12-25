@@ -9,11 +9,12 @@ import { useMemo } from 'react';
 interface GoalsViewProps {
   stats: FinanceStats;
   budget: BudgetSettings | null;
-  onSaveBudget: (budget: BudgetSettings) => void;
+  onSaveBudget: (budget: BudgetSettings | null) => void;
   targets: SavingsTarget[];
   onAddTarget: (draft: TargetDraft) => void;
   onUpdateTarget: (id: string, draft: TargetDraft) => void;
   onRemoveTarget: (id: string) => void;
+  onRestoreTarget: (target: SavingsTarget) => void;
 }
 
 export function GoalsView({
@@ -24,6 +25,7 @@ export function GoalsView({
   onAddTarget,
   onUpdateTarget,
   onRemoveTarget,
+  onRestoreTarget,
 }: GoalsViewProps): JSX.Element {
   const plans = useMemo(
     () => computeTargetPlans(targets, stats.currentBalance),
@@ -31,9 +33,9 @@ export function GoalsView({
   );
 
   return (
-    <div className="flex flex-col gap-gutter-xl">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-gutter-xl items-start">
       <SectionCard title="Monthly budget" icon="bank">
-        <Budget budget={budget} status={stats.budget} onSave={onSaveBudget} />
+        <Budget budget={budget} status={stats.budget} onSave={onSaveBudget} onRemove={() => onSaveBudget(null)} />
       </SectionCard>
 
       <SectionCard title="Savings targets" icon="savings">
@@ -42,6 +44,7 @@ export function GoalsView({
           onAdd={onAddTarget}
           onUpdate={onUpdateTarget}
           onRemove={onRemoveTarget}
+          onRestore={onRestoreTarget}
         />
       </SectionCard>
     </div>

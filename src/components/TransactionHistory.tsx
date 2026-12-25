@@ -56,9 +56,11 @@ export function TransactionHistory({
             <div className="flex flex-col min-w-0 flex-1">
               <span className="font-display text-title-md text-ink-primary break-words">
                 {t.note && t.note.length > 0 ? t.note : t.category}
+                <span className="sr-only">, </span>
               </span>
               <span className="font-mono text-label-sm text-ink-secondary tabular-nums">
                 {t.category}, {weekdayShort(t.date)} {formatDate(t.date)}
+                <span className="sr-only">, </span>
               </span>
             </div>
 

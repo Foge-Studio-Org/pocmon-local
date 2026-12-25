@@ -98,7 +98,7 @@ async function pushSystemNotification(title: string, body: string, tag: string):
  * a lock screen, so never put amounts, categories or notes in them.
  */
 export function notify(title: string, message: string, tag?: string): void {
-  void pushSystemNotification(`Pocmon: ${title}`, message, tag ?? `walt-${Date.now()}`);
+  void pushSystemNotification(`Pocmon: ${title}`, message, tag ?? `pocmon-${Date.now()}`);
 }
 
 /** Close every open Pocmon notification, so none are left behind after logging out. */
@@ -177,7 +177,7 @@ export function useSystemNotifications(alerts: SmartAlert[], ready: boolean): Us
       if (result === 'granted') {
         // Confirm it works, and seed so existing alerts don't all re-fire.
         seededRef.current = true;
-        notify('Notifications on', "Pocmon alerts will appear here.", 'walt-welcome');
+        notify('Notifications on', "Pocmon alerts will appear here.", 'pocmon-welcome');
         for (const alert of alerts) {
           shownRef.current.add(`${alert.id}:${alert.title}:${alert.message}`);
         }

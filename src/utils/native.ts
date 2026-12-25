@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { App } from '@capacitor/app';
 import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import type { DiskStorage } from './keepStorage';
@@ -42,4 +42,36 @@ export function useBackButton(onBack: () => void): void {
     backHandlers.push(handler);
     return () => void backHandlers.splice(backHandlers.indexOf(handler), 1);
   }, []);
+}
+
+/** While a form holds something unsaved, Android's back button asks before it does what it did without the form. */
+export function useUnsavedGuard(unsaved: boolean): void {
+  useEffect(() => {
+    if (!unsaved) return;
+    const handler = (): void => {
+      if (window.confirm('Go back without saving what you typed?')) (backHandlers[backHandlers.indexOf(handler) - 1] ?? leaveApp)();
+    };
+    backHandlers.push(handler);
+    return () => void backHandlers.splice(backHandlers.indexOf(handler), 1);
+  }, [unsaved]);
+}
+
+/** Whether a touch keyboard is taking up part of the page. Browsers do not say so: the page only gets shorter while a field has focus. */
+export function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
+    let width = window.innerWidth;
+    let tallest = window.innerHeight;
+    const onResize = (): void => {
+      // Turning the phone changes both, so start again from the new height.
+      if (window.innerWidth !== width) tallest = 0;
+      width = window.innerWidth;
+      tallest = Math.max(tallest, window.innerHeight);
+      setOpen(tallest - window.innerHeight > 150 && Boolean(document.activeElement?.matches('input, textarea')));
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return open;
 }

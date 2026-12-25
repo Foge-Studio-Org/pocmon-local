@@ -71,66 +71,68 @@ export function ExportAnalytics({ transactions }: { transactions: Transaction[] 
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-lg">
-      <p className="font-body text-body-md text-ink-secondary text-pretty">
-        Save a picture of your totals, your spending over time and where the money went.
-      </p>
-      <div role="group" aria-label="Period" className="flex flex-wrap gap-gutter-sm">
-        {[...PERIODS.map((p) => p.label), CUSTOM].map((label) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={choice === label}
-            onClick={() => setChoice(label)}
-            className={`press rounded-md border px-3 py-gutter-sm min-h-[44px] font-label text-label-md ${
-              choice === label
-                ? 'border-light-primary bg-light-primary text-light-on-primary'
-                : 'border-light-outline text-ink-secondary hover:text-light-primary'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {custom && (
-        <label className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-md text-ink-secondary">Number of days, counting today</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min="1"
-            max={MAX_DAYS}
-            step="1"
-            value={customDays}
-            onChange={(e) => setCustomDays(e.target.value)}
-            aria-invalid={customDays !== '' && !customValid}
-            placeholder="45"
-            className="w-full sm:max-w-[220px] rounded-md px-gutter-lg py-gutter-md font-body text-body-md outline-none tabular-nums"
-          />
-        </label>
-      )}
-      <p role="status" className="font-body text-body-sm text-ink-secondary">
-        {summary}
-      </p>
-      {failed && (
-        <p role="alert" className="font-body text-body-sm text-light-error">
-          The picture could not be saved from this {HERE}. Try again.
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-start gap-gutter-lg md:gap-gutter-xl">
+      <div className="flex flex-col gap-gutter-lg min-w-0">
+        <p className="font-body text-body-md text-ink-secondary text-pretty">
+          Save a picture of your totals, your spending over time and where the money went.
         </p>
-      )}
-      <button
-        type="submit"
-        disabled={!drawn}
-        className="comic-btn comic-cta press self-start px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
-      >
-        <Icon name="arrow_downward" className="text-title-md" />
-        Save picture
-      </button>
+        <div role="group" aria-label="Period" className="flex flex-wrap gap-gutter-sm">
+          {[...PERIODS.map((p) => p.label), CUSTOM].map((label) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={choice === label}
+              onClick={() => setChoice(label)}
+              className={`press rounded-md border px-3 py-gutter-sm min-h-[44px] font-label text-label-md ${
+                choice === label
+                  ? 'border-light-primary bg-light-primary text-light-on-primary'
+                  : 'border-light-outline text-ink-secondary hover:text-light-primary'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {custom && (
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-md text-ink-secondary">Number of days, counting today</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max={MAX_DAYS}
+              step="1"
+              value={customDays}
+              onChange={(e) => setCustomDays(e.target.value)}
+              aria-invalid={customDays !== '' && !customValid}
+              placeholder="45"
+              className="w-full sm:max-w-[220px] rounded-md px-gutter-lg py-gutter-md font-body text-body-md outline-none tabular-nums"
+            />
+          </label>
+        )}
+        <p role="status" className="font-body text-body-sm text-ink-secondary">
+          {summary}
+        </p>
+        {failed && (
+          <p role="alert" className="font-body text-body-sm text-light-error">
+            The picture could not be saved from this {HERE}. Try again.
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={!drawn}
+          className="comic-btn comic-cta press self-start px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+        >
+          <Icon name="arrow_downward" className="text-title-md" />
+          Save picture
+        </button>
+      </div>
       {report && !empty && (
         <canvas
           ref={canvas}
           role="img"
           aria-label={`${period}. ${summary} ${report.categories.map((c) => `${c.category}: ${formatINR(c.total)}.`).join(' ')}`}
-          className="w-full max-w-[420px] rounded-md border border-light-outline"
+          className="w-full max-w-[420px] md:w-auto md:max-w-[300px] md:max-h-[480px] rounded-md border border-light-outline"
         />
       )}
     </form>

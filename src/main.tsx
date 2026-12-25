@@ -11,6 +11,13 @@ if (!container) {
   throw new Error('Root element #root not found');
 }
 
+// Browsers let "e", "+" and "-" be typed into number fields, and no amount here needs them. They clean up pasted text themselves.
+document.addEventListener('beforeinput', (event) => {
+  if (event.target instanceof HTMLInputElement && event.target.type === 'number' && /^[^\d.,]$/.test(event.data ?? '')) {
+    event.preventDefault();
+  }
+});
+
 const root = createRoot(container);
 const start = (): void =>
   root.render(

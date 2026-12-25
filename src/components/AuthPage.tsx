@@ -5,6 +5,7 @@ import { COUNTRY_NAMES, currencyForCountry } from '../utils/currency';
 import { prepareGooglePopup } from '../utils/firebase';
 import { currencySymbol } from '../utils/format';
 import { HERE } from '../utils/native';
+import { signUpProblem } from '../utils/validation';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './ui/Icon';
 
@@ -60,6 +61,11 @@ export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }
     setError(null);
     setNotice(null);
     if (mode === 'up') {
+      const problem = signUpProblem({ name, email, password });
+      if (problem) {
+        setError(problem);
+        return;
+      }
       if (password !== confirmPassword) {
         setError('Passwords do not match.');
         return;
@@ -90,6 +96,10 @@ export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }
 
   const switchMode = (next: Mode): void => {
     setMode(next);
+    if (next !== mode) {
+      setPassword('');
+      setConfirmPassword('');
+    }
     setError(null);
     setNotice(null);
   };

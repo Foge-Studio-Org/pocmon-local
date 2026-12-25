@@ -9,6 +9,9 @@ registerHooks({
 });
 const { dayNote, greeting } = await import('../src/utils/greeting.ts');
 const { buildBadges, withoutOpening } = await import('../src/utils/badges.ts');
+const { buildSmartAlerts } = await import('../src/utils/alerts.ts');
+const { computeTargetPlans, isOverdrawn } = await import('../src/utils/stats.ts');
+const { signUpProblem } = await import('../src/utils/validation.ts');
 
 const at = (iso) => new Date(iso);
 
@@ -27,6 +30,45 @@ test('the daily note never promises more than the budget has left', () => {
   assert.equal(dayNote(stats(99), at('2026-12-31T09:00')), 'You can spend ₹99 today and stay within your budget.');
   assert.equal(dayNote(stats(3), at('2026-12-24T09:00')), 'Your balance and no-spend streak');
   assert.equal(dayNote(stats(-50, 'exceeded'), at('2026-12-24T09:00')), 'Your balance and no-spend streak');
+});
+
+test('the daily note never promises more than the balance, once income is on record', () => {
+  const note = (totalIn, currentBalance) =>
+    dayNote({ budget: { state: 'safe', remaining: 480 }, totalIn, currentBalance, noSpendStreak: 0, transactionCount: 1 }, at('2026-12-25T09:00'));
+  assert.equal(note(100, 70), 'You can spend ₹10 a day for the rest of December.');
+  assert.equal(note(12.35, -7.65), 'Your balance and no-spend streak');
+  assert.equal(note(0, -20), 'You can spend ₹68 a day for the rest of December.');
+});
+
+test('spending more than was received warns, and is not under budget', () => {
+  const budget = { configured: true, state: 'safe', spentThisMonth: 20 };
+  const badge = (overdrawn) =>
+    buildBadges({ transactions: [], currentBalance: 0, hasTarget: false, targetPercent: 0, budget, overdrawn, noSpendStreak: 0, promiseResults: [] })
+      .find((b) => b.id === 'under-budget').unlocked;
+  assert.deepEqual([badge(false), badge(true)], [true, false]);
+  assert.deepEqual(
+    [[12.35, -7.65], [12.35, 0], [0, -20]].map(([totalIn, currentBalance]) => isOverdrawn({ totalIn, currentBalance })),
+    [true, false, false],
+  );
+  const alerts = buildSmartAlerts({ transactions: [], topCategory: null, totalOut: 20, goal: {}, budget: {}, overdrawnBy: 7.65, promiseResults: [], noSpendStreak: 0 });
+  assert.match(alerts.find((a) => a.id === 'balance').message, /₹7\.65 more than/);
+});
+
+test('days left for a target count today, as the budget does', () => {
+  const plan = (targetDate) => {
+    const [p] = computeTargetPlans([{ id: 't', label: 'Laptop', amount: 100, targetDate, createdAt: 1 }], 0, at('2026-12-25T09:00'));
+    return [p.daysRemaining, p.dailyNeeded, p.overdue];
+  };
+  assert.deepEqual(plan('2026-12-31'), [7, 15, false]);
+  assert.deepEqual(plan('2026-12-25'), [1, 100, false]);
+  assert.deepEqual(plan('2026-12-24'), [0, 0, true]);
+});
+
+test('sign-up reports the first problem from the top', () => {
+  assert.equal(signUpProblem({ name: ' ', email: 'x', password: '' }), 'Enter your name.');
+  assert.equal(signUpProblem({ name: 'Asha', email: 'x', password: '' }), 'Enter a valid email address.');
+  assert.equal(signUpProblem({ name: 'Asha', email: 'a@b.co', password: '1234567' }), 'Password must be at least 8 characters.');
+  assert.equal(signUpProblem({ name: 'Asha', email: 'a@b.co', password: '12345678' }), null);
 });
 
 test('everyone has the new user badge, and savings targets earn theirs', () => {
