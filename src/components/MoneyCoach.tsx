@@ -90,9 +90,6 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
 
       <div className="border-t border-light-outline p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-center gap-gutter-sm flex-wrap" role="group" aria-label="Suggested question topics">
-          <span className="font-label text-label-sm text-light-on-surface-variant">
-            Suggested questions
-          </span>
           {COACH_SUGGESTION_GROUPS.map((group, index) => (
             <button
               key={group.topic}

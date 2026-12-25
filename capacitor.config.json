@@ -1,0 +1,9 @@
+{
+  "appId": "com.fogestudio.pocmon",
+  "appName": "Pocmon",
+  "webDir": "dist",
+  "plugins": {
+    "SystemBars": { "style": "LIGHT" },
+    "LocalNotifications": { "smallIcon": "ic_stat_pocmon", "iconColor": "#0A5CFF" }
+  }
+}

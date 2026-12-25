@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import type { SmartAlert } from '../types';
+import { isNative } from '../utils/native';
 
 export type NotifyPermission = 'default' | 'granted' | 'denied' | 'unsupported';
 
@@ -12,11 +14,28 @@ export interface UseSystemNotifications {
   request: () => Promise<void>;
 }
 
-const BROWSER_SUPPORTS = typeof window !== 'undefined' && 'Notification' in window;
+// Android's WebView has no Notification API, so the app uses a plugin that has.
+const BROWSER_SUPPORTS = !isNative && typeof window !== 'undefined' && 'Notification' in window;
 const BASE_URL = (import.meta.env.BASE_URL ?? '/') as string;
 const ICON_URL = `${BASE_URL}favicon.png`;
 
+/** Android only tells the app later, so `useSystemNotifications` asks when it opens. */
+let nativePermission: NotifyPermission = 'unsupported';
+
+function setNativePermission(display: string): NotifyPermission {
+  nativePermission = display === 'granted' || display === 'denied' ? display : 'default';
+  return nativePermission;
+}
+
+/** Android replaces a notification that has the same number, as browsers do with the same tag. */
+function tagNumber(tag: string): number {
+  let number = 0;
+  for (const char of tag) number = (Math.imul(number, 31) + char.charCodeAt(0)) | 0;
+  return number;
+}
+
 function currentPermission(): NotifyPermission {
+  if (isNative) return nativePermission;
   if (!BROWSER_SUPPORTS) return 'unsupported';
   return Notification.permission as NotifyPermission;
 }
@@ -40,7 +59,13 @@ function getRegistration(): Promise<ServiceWorkerRegistration | null> {
 
 /** Core: push one notification to the OS — service worker first, else constructor. */
 async function pushSystemNotification(title: string, body: string, tag: string): Promise<void> {
-  if (!BROWSER_SUPPORTS || Notification.permission !== 'granted') return;
+  if (currentPermission() !== 'granted') return;
+  if (isNative) {
+    await LocalNotifications.schedule({
+      notifications: [{ id: tagNumber(tag), title, body, isExactNotification: false }],
+    }).catch(() => undefined);
+    return;
+  }
   const options: NotificationOptions = {
     body,
     tag,
@@ -78,6 +103,10 @@ export function notify(title: string, message: string, tag?: string): void {
 
 /** Close every open Pocmon notification, so none are left behind after logging out. */
 export async function closeNotifications(): Promise<void> {
+  if (isNative) {
+    await LocalNotifications.removeAllDeliveredNotifications().catch(() => undefined);
+    return;
+  }
   if (!BROWSER_SUPPORTS) return;
   try {
     const reg = await getRegistration();
@@ -105,7 +134,7 @@ export function useSystemNotifications(alerts: SmartAlert[], ready: boolean): Us
   const seededRef = useRef(false);
 
   const fire = useCallback((list: SmartAlert[], force: boolean): void => {
-    if (!BROWSER_SUPPORTS || Notification.permission !== 'granted') return;
+    if (currentPermission() !== 'granted') return;
     for (const alert of list) {
       const key = `${alert.id}:${alert.title}:${alert.message}`;
       if (!force && shownRef.current.has(key)) continue;
@@ -117,6 +146,11 @@ export function useSystemNotifications(alerts: SmartAlert[], ready: boolean): Us
   // Warm up the service worker registration as soon as we can.
   useEffect(() => {
     warmUpNotifications();
+    if (isNative) {
+      LocalNotifications.checkPermissions()
+        .then(({ display }) => setPermission(setNativePermission(display)))
+        .catch(() => undefined);
+    }
   }, []);
 
   // When granted, auto-fire genuinely new alerts. On the first granted render,
@@ -134,10 +168,12 @@ export function useSystemNotifications(alerts: SmartAlert[], ready: boolean): Us
   }, [alerts, permission, ready, fire]);
 
   const request = useCallback(async (): Promise<void> => {
-    if (!BROWSER_SUPPORTS) return;
+    if (!BROWSER_SUPPORTS && !isNative) return;
     try {
-      const result = await Notification.requestPermission();
-      setPermission(result as NotifyPermission);
+      const result = isNative
+        ? setNativePermission((await LocalNotifications.requestPermissions()).display)
+        : await Notification.requestPermission();
+      setPermission(result);
       if (result === 'granted') {
         // Confirm it works, and seed so existing alerts don't all re-fire.
         seededRef.current = true;
@@ -151,5 +187,5 @@ export function useSystemNotifications(alerts: SmartAlert[], ready: boolean): Us
     }
   }, [alerts]);
 
-  return { supported: BROWSER_SUPPORTS, permission, request };
+  return { supported: BROWSER_SUPPORTS || isNative, permission, request };
 }

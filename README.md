@@ -59,6 +59,51 @@ not be uploaded stay in the browser and are merged into the newest cloud copy at
 the next sync. Firestore rules restrict each account to its own documents. Clearing browser site data removes the local
 cache, but does not remove cloud data.
 
+## Android app
+
+`android/` is the same app inside a native Android shell, made with
+[Capacitor](https://capacitorjs.com). It runs from files in the app, so it opens without internet. Android
+Studio is not needed. You need Java 21 and the Android SDK, with `JAVA_HOME` and `ANDROID_HOME` set.
+
+```bash
+npm run android              # build the web app and copy it into android/
+cd android
+./gradlew assembleRelease    # app/build/outputs/apk/release/app-release.apk
+./gradlew bundleRelease      # app/build/outputs/bundle/release/app-release.aab, for Google Play
+```
+
+Run `npm run android` again after every change in `src/`. For each new release, raise `versionCode` and
+`versionName` in `android/app/build.gradle`.
+
+### Google sign-in on Android
+
+Google refuses to sign anyone in until it knows the key that signed the app:
+
+1. Run `./gradlew signingReport` in `android/` and copy the SHA-1 of the `release` variant.
+2. In Firebase project settings, add an Android app with the package name `com.fogestudio.pocmon` and that SHA-1.
+   Skip the `google-services.json` step: the app uses `VITE_GOOGLE_CLIENT_ID` from `.env`.
+3. If the app goes on Google Play, also add the SHA-1 that Play Console shows under App signing.
+
+### Release key
+
+Without a release key, the APK is signed with the debug key of the computer that built it. Android only installs an
+update signed with the same key, and changing the key means uninstalling, which deletes the entries of email accounts.
+So make the release key before you give the app to anyone, and back it up:
+
+```bash
+cd android
+keytool -genkeypair -keystore release.jks -alias pocmon -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then create `android/keystore.properties`. Git ignores both files:
+
+```properties
+storeFile=release.jks
+storePassword=…
+keyAlias=pocmon
+keyPassword=…
+```
+
 ## Notes
 
 - The **Money Coach** analyzes locally stored finance data in the browser and
@@ -66,11 +111,14 @@ cache, but does not remove cloud data.
 - Local accounts work offline. Google sign-in and cloud sync require an
   internet connection and Firebase configuration.
 - The font and icons are part of the build. The app loads nothing from other
-  sites until someone uses Google sign-in.
+  sites when it opens, unless someone is signed in with Google. On phones and in
+  Safari, Google's sign-in code loads when the sign-in or Profile screen opens,
+  because those browsers block a popup that opens late. Elsewhere it loads on the click.
 
 ## Scripts
 
 - `npm run dev` — start the dev server (port 8000)
 - `npm run build` — type-check and build to `dist/`
 - `npm run preview` — serve the production build locally
+- `npm run android` — build and copy the web app into the Android project
 - `npm test` — check syncing, damaged saves, greetings and badges

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { HERE } from '../utils/native';
 
 const CONSENT_KEY = 'moneywise.cookieConsent';
 
@@ -38,7 +39,7 @@ export function CookieConsent(): JSX.Element | null {
       className="fixed inset-x-4 bottom-4 z-[60] mx-auto w-auto max-w-xl comic-card shadow-comic-lg p-gutter-md flex items-center gap-gutter-md"
     >
       <p className="font-body text-body-sm text-ink-secondary flex-1 text-pretty">
-        Pocmon saves your data in this browser. With a Google account, it’s also stored in the cloud. No ad tracking.
+        Pocmon saves your data in this {HERE}. With a Google account, it’s also stored in the cloud. No ad tracking.
       </p>
       <button
         type="button"

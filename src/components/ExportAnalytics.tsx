@@ -5,6 +5,7 @@ import { downloadFile } from '../utils/download';
 import { formatDate, formatINR, todayISO } from '../utils/format';
 import { buildReport } from '../utils/report';
 import { drawReport } from '../utils/reportPicture';
+import { HERE } from '../utils/native';
 import { Icon } from './ui/Icon';
 
 const PERIODS: { label: string; days: number | null }[] = [
@@ -57,7 +58,7 @@ export function ExportAnalytics({ transactions }: { transactions: Transaction[] 
     if (!drawn) return;
     const name = `pocmon-${period.toLowerCase().replace(/ /g, '-')}-${today}.png`;
     canvas.current?.toBlob((picture) => {
-      if (picture) downloadFile(name, picture, 'image/png');
+      if (picture) downloadFile(name, picture, 'image/png').catch(() => setFailed(true));
       else setFailed(true);
     }, 'image/png');
   };
@@ -113,7 +114,7 @@ export function ExportAnalytics({ transactions }: { transactions: Transaction[] 
       </p>
       {failed && (
         <p role="alert" className="font-body text-body-sm text-light-error">
-          The picture could not be made in this browser. Try another browser.
+          The picture could not be saved from this {HERE}. Try again.
         </p>
       )}
       <button

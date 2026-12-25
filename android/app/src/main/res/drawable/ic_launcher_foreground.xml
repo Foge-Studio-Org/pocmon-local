@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shape in public/pocmon.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.48609"
+        android:scaleY="0.85908"
+        android:translateX="-211.46763"
+        android:translateY="-226.72252">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M511.534,348.848C510.495,347.684 490.686,315.723 502.635,309.692C516.262,302.814 589.475,303.871 593.295,307.579C597.114,311.286 529.147,331.198 525.55,331.94C521.954,332.681 574.494,314.572 571.714,312.028C568.934,309.485 518.899,310.542 508.869,316.679C499.691,322.294 512.573,350.012 511.534,348.848Z" />
+    </group>
+</vector>
