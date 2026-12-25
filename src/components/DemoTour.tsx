@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Icon } from './ui/Icon';
 
@@ -79,9 +79,8 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v
 
 function findTarget(key: string): HTMLElement | null {
   const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${key}"]`));
-  // Both the desktop sidebar and the mobile dock carry the same keys; pick the
-  // one actually rendered (the other is display:none at this breakpoint).
-  return els.find((el) => el.offsetParent !== null) ?? els[0] ?? null;
+  // Profile has one button for phones and one for wider screens; pick the one on screen.
+  return els.find((el) => el.offsetParent !== null) ?? null;
 }
 
 interface DemoTourProps {
@@ -99,9 +98,7 @@ export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTour
   const step = STEPS[i];
   const last = i === STEPS.length - 1;
 
-  // Stable so it can double as the ringed element's own click handler (clicking
-  // "Transactions" both navigates and moves the tour forward).
-  const advance = useCallback(() => setI((n) => Math.min(n + 1, STEPS.length - 1)), []);
+  const advance = (): void => setI((n) => Math.min(n + 1, STEPS.length - 1));
 
   // Switch the background page to this step's section.
   useLayoutEffect(() => {
@@ -127,31 +124,34 @@ export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTour
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const cx = r.left + r.width / 2;
-      const side: Side = cx < vw * 0.35 ? 'right' : r.top > vh * 0.6 ? 'top' : 'bottom';
+      // Only the menu at the side of a wide screen leaves room beside it.
+      const side: Side = vw >= 768 && cx < vw * 0.35 ? 'right' : r.top > vh * 0.6 ? 'top' : 'bottom';
       setSpot({ rect: { top: r.top, left: r.left, width: r.width, height: r.height }, side });
     };
 
     measure();
-    const el = key ? findTarget(key) : null;
-    el?.addEventListener('click', advance);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
-      el?.removeEventListener('click', advance);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
-  }, [step.target, advance]);
+  }, [step.target]);
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
   let cardStyle: CSSProperties;
+  /** Lines the arrow up with the middle of the ringed element. */
+  let arrowStyle: CSSProperties = {};
   if (!spot) {
     cardStyle = { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
   } else if (spot.side === 'right') {
-    cardStyle = { left: spot.rect.left + spot.rect.width + GAP, top: clamp(spot.rect.top, 12, vh - 240) };
+    const top = clamp(spot.rect.top, 12, vh - 240);
+    cardStyle = { left: spot.rect.left + spot.rect.width + GAP, top };
+    arrowStyle = { top: clamp(spot.rect.top + spot.rect.height / 2 - top - 14, 12, 180) };
   } else {
     const left = clamp(spot.rect.left + spot.rect.width / 2 - CARD_W / 2, 12, vw - CARD_W - 12);
+    arrowStyle = { left: clamp(spot.rect.left + spot.rect.width / 2 - left - 14, 12, CARD_W - 40) };
     cardStyle =
       spot.side === 'bottom'
         ? { top: spot.rect.top + spot.rect.height + GAP, left }
@@ -161,9 +161,9 @@ export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTour
   const arrow =
     spot &&
     ({
-      right: { icon: 'arrow_back', cls: 'left-[-14px] top-6' },
-      bottom: { icon: 'arrow_upward', cls: 'top-[-14px] left-6' },
-      top: { icon: 'arrow_downward', cls: 'bottom-[-14px] left-6' },
+      right: { icon: 'arrow_back', cls: 'left-[-14px]' },
+      bottom: { icon: 'arrow_upward', cls: 'top-[-14px]' },
+      top: { icon: 'arrow_downward', cls: 'bottom-[-14px]' },
     } as const)[spot.side];
 
   // Outer layer is click-through so the live forms underneath stay usable; only
@@ -172,6 +172,7 @@ export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTour
     <div className="fixed inset-0 z-[70] pointer-events-none" role="dialog" aria-modal="true" aria-label="App tour">
       {spot ? (
         <div
+          key="ring" // Its own element, or it would slide in from the corner of the backdrop.
           className="fixed rounded-xl transition-all duration-200"
           style={{
             top: spot.rect.top - 6,
@@ -191,7 +192,7 @@ export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTour
         style={cardStyle}
       >
         {arrow && (
-          <span className={`absolute ${arrow.cls} comic-badge w-7 h-7 rounded-full bg-mint-sage text-ink-primary`}>
+          <span style={arrowStyle} className={`absolute ${arrow.cls} comic-badge w-7 h-7 rounded-full bg-mint-sage text-ink-primary`}>
             <Icon name={arrow.icon} className="text-body-md" />
           </span>
         )}

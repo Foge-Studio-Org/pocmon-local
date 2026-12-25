@@ -75,6 +75,8 @@ cd android
 Run `npm run android` again after every change in `src/`. For each new release, raise `versionCode` and
 `versionName` in `android/app/build.gradle`.
 
+[PLAY-STORE.md](PLAY-STORE.md) has the steps and form answers for Google Play.
+
 ### Google sign-in on Android
 
 Google refuses to sign anyone in until it knows the key that signed the app:
@@ -82,7 +84,7 @@ Google refuses to sign anyone in until it knows the key that signed the app:
 1. Run `./gradlew signingReport` in `android/` and copy the SHA-1 of the `release` variant.
 2. In Firebase project settings, add an Android app with the package name `com.fogestudio.pocmon` and that SHA-1.
    Skip the `google-services.json` step: the app uses `VITE_GOOGLE_CLIENT_ID` from `.env`.
-3. If the app goes on Google Play, also add the SHA-1 that Play Console shows under App signing.
+3. After the first upload to Google Play, also add the SHA-1 that Play Console shows under App signing.
 
 ### Release key
 
@@ -110,8 +112,8 @@ keyPassword=…
   does not call an AI API.
 - Local accounts work offline. Google sign-in and cloud sync require an
   internet connection and Firebase configuration.
-- The font and icons are part of the build. The app loads nothing from other
-  sites when it opens, unless someone is signed in with Google. On phones and in
+- The font and icons are part of the build. The website loads nothing from other
+  sites when it opens, unless someone is signed in with Google. The Android app loads an ad from Google on Overview. On phones and in
   Safari, Google's sign-in code loads when the sign-in or Profile screen opens,
   because those browsers block a popup that opens late. Elsewhere it loads on the click.
 

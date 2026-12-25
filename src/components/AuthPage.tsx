@@ -4,7 +4,7 @@ import type { UseAuth, AuthResult } from '../hooks/useAuth';
 import { COUNTRY_NAMES, currencyForCountry } from '../utils/currency';
 import { prepareGooglePopup } from '../utils/firebase';
 import { currencySymbol } from '../utils/format';
-import { HERE } from '../utils/native';
+import { HERE, isNative } from '../utils/native';
 import { signUpProblem } from '../utils/validation';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './ui/Icon';
@@ -233,6 +233,15 @@ export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }
                   </select>
                 </label>
 
+                <div className="flex items-start gap-gutter-md rounded-md bg-mint-sage p-gutter-md font-body text-body-sm text-ink-primary">
+                  <Icon name="warning" className="text-title-md shrink-0" />
+                  <p>
+                    <b>An email account is only on this {isNative ? 'phone' : HERE}.</b> There is no password reset,
+                    and {isNative ? 'uninstalling the app' : 'clearing your browser data'} deletes your entries. To
+                    keep them safe and use them on other devices, sign up with Google below.
+                  </p>
+                </div>
+
                 <label className="flex items-start gap-gutter-md font-body text-body-sm text-ink-primary">
                   <input
                     type="checkbox"
@@ -240,8 +249,8 @@ export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }
                     onChange={(e) => setAgreed(e.target.checked)}
                     className="mt-px w-5 h-5 shrink-0 accent-light-primary"
                   />
-                  I agree to the Terms & Conditions and Privacy Policy. If I am under 18, my parent or
-                  guardian has read them and agrees too.
+                  I am 13 or older, and I agree to the Terms & Conditions and Privacy Policy. If I am under
+                  18, my parent or guardian has read them and agrees too.
                 </label>
               </>
             )}
@@ -306,7 +315,7 @@ export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }
             {mode === 'in' && (
               <p>
                 New to Pocmon? Continuing with Google creates an account and means that you agree to the
-                pages below. If you are under 18, ask your parent or guardian first.
+                pages below. You must be 13 or older. If you are under 18, ask your parent or guardian first.
               </p>
             )}
             <p>

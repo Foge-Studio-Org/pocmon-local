@@ -9,7 +9,7 @@ registerHooks({
 });
 const { afterWrongPassword, minutesToWait } = await import('../src/utils/attempts.ts');
 const { EMPTY_DATA, addMissing } = await import('../src/utils/merge.ts');
-const { readCopy } = await import('../src/utils/storage.ts');
+const { loadAttempts, readCopy, saveAttempts } = await import('../src/utils/storage.ts');
 
 test('every fifth wrong password starts a longer wait', () => {
   let attempts = { count: 0, until: 0 };
@@ -18,6 +18,17 @@ test('every fifth wrong password starts a longer wait', () => {
   assert.deepEqual([waits[3], waits[4], waits[5]], [0, 1, 0]);
   assert.equal(minutesToWait({ count: 5, until: 61_000 }, 61_000), 0);
   assert.equal(minutesToWait({ count: 5, until: 1e15 }, 0), 15);
+});
+
+test('signing in to one account keeps the wrong-password count of another', () => {
+  const saved = new Map([['moneywise.attempts', '{"count":4,"until":0}']]);
+  globalThis.localStorage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+  assert.deepEqual(loadAttempts('asha'), { count: 0, until: 0 });
+  saveAttempts('asha', { count: 4, until: 9 });
+  saveAttempts('ravi', { count: 1, until: 0 });
+  saveAttempts('ravi', null);
+  assert.deepEqual(loadAttempts('asha'), { count: 4, until: 9 });
+  assert.deepEqual(loadAttempts('ravi'), { count: 0, until: 0 });
 });
 
 const row = (id, amount = 10) => ({ id, date: '2026-12-01', type: 'out', category: 'Food', amount, createdAt: 1 });

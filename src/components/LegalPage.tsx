@@ -49,6 +49,102 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
   );
 }
 
+const PUBLIC_PAGES = { privacy: 'Privacy Policy', terms: 'Terms & Conditions', 'delete-account': 'Delete your account' };
+type PublicKind = keyof typeof PUBLIC_PAGES;
+
+/** The page that has its own web address at `path`. vercel.json lists the same addresses. */
+export function publicPageAt(path: string): PublicKind | null {
+  const name = path.replace(/^\/|\/$/g, '');
+  return Object.hasOwn(PUBLIC_PAGES, name) ? (name as PublicKind) : null;
+}
+
+/** A page opened by its own web address, for example from Google Play. */
+export function PublicPage({ page }: { page: PublicKind }): JSX.Element {
+  useEffect(() => {
+    document.title = `${PUBLIC_PAGES[page]} | Pocmon`;
+  }, [page]);
+  const goHome = (): void => window.location.assign('/');
+
+  if (page === 'delete-account') return <DeleteAccountPage onBack={goHome} />;
+  return <LegalPage page={page} onBack={goHome} onNavigate={(next) => window.location.assign(`/${next}`)} />;
+}
+
+/** Google Play requires this page for apps with accounts. Keep it in step with section 11 of the policy. */
+function DeleteAccountPage({ onBack }: { onBack: () => void }): JSX.Element {
+  return (
+    <PageShell onBack={onBack}>
+      <div>
+        <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Delete your Pocmon account</h1>
+        <p className="font-body text-body-md text-ink-secondary mt-gutter-sm">
+          For the Pocmon app and website, made by Foge Studio.
+        </p>
+      </div>
+
+      <Section title="In the app or on the website">
+        <ol className={`${ulClass} !list-decimal`}>
+          <li>Open Pocmon and sign in.</li>
+          <li>
+            Open <b>Profile</b>. If you want to keep your entries, choose <b>Download my data</b> first.
+          </li>
+          <li>
+            Choose <b>Delete account</b>, then confirm. If you use Google, choose your Google account again.
+          </li>
+        </ol>
+        <p className={pClass}>Your data is deleted straight away. This cannot be undone.</p>
+      </Section>
+
+      <Section title="Without the app">
+        <p className={pClass}>
+          <b>If you sign in with Google,</b> email us from the address on that account. We will check that the
+          request is yours, then delete the account within one month.
+        </p>
+        <a
+          href="mailto:fogestudio.in@gmail.com?subject=Delete%20my%20Pocmon%20account"
+          className="comic-btn comic-cta press self-start px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+        >
+          Email a deletion request
+        </a>
+        <p className={pClass}>
+          If the button does not open your email app, write to <b>fogestudio.in@gmail.com</b> with the subject
+          “Delete my Pocmon account”.
+        </p>
+        <p className={pClass}>
+          <b>If you sign in with an email and password,</b> your account is only on your phone or in your
+          browser. We hold no copy, so we cannot delete it for you. Uninstall the app, or clear this site’s data
+          in your browser. That removes every Pocmon email account there.
+        </p>
+      </Section>
+
+      <Section title="What is deleted">
+        <ul className={ulClass}>
+          <li>Your name, email address, country, date of birth and phone number</li>
+          <li>Your entries, notes, budget, savings targets and daily limits</li>
+          <li>Your sign-in record, or the password hash of an email account</li>
+        </ul>
+      </Section>
+
+      <Section title="What is kept, and for how long">
+        <ul className={ulClass}>
+          <li>
+            Google states that it removes deleted sign-in records from its live and backup systems within 180
+            days, and keeps logged IP addresses for a few weeks.
+          </li>
+          <li>We keep emails about your request for as long as needed to show how we handled it.</li>
+          <li>We keep other data only if a law requires it or a legal claim depends on it.</li>
+          <li>Files you downloaded stay where you saved them.</li>
+        </ul>
+        <p className={pClass}>
+          The{' '}
+          <a href="/privacy" className={mailClass}>
+            Privacy Policy
+          </a>{' '}
+          explains this in full. Deleting your Pocmon account does not delete your Google account.
+        </p>
+      </Section>
+    </PageShell>
+  );
+}
+
 /** The header and layout of a public reading page, with a way back. */
 export function PageShell({ onBack, children }: { onBack: () => void; children: ReactNode }): JSX.Element {
   useBackButton(onBack);
@@ -129,15 +225,16 @@ function PrivacyBody(): JSX.Element {
             details, and cannot move money.
           </li>
           <li>
-            <b>We do not sell your data or show advertising.</b> Pocmon has no advertising or
-            analytics trackers.
+            <b>We do not sell your data.</b> The Android app shows ads from Google on one screen. They are
+            not based on you or on what you record, and are suitable for all ages. The website has no ads.
           </li>
           <li>
             <b>Money Coach runs in your browser.</b> Your questions are not sent to an AI service or
             to us.
           </li>
           <li>
-            <b>Google is involved in two ways.</b> It provides Google sign-in and cloud storage. On
+            <b>Google is involved in three ways.</b> It provides Google sign-in, cloud storage, and the ads
+            in the Android app. On
             the website, phone browsers and Safari also contact Google when you open the sign-in or
             Profile screen, even if you do not use a Google account (section 6).
           </li>
@@ -145,7 +242,8 @@ function PrivacyBody(): JSX.Element {
             <b>You can download or delete your data</b> at any time from your Profile.
           </li>
           <li>
-            <b>If you are under 18,</b> a parent or guardian must agree before you use Pocmon.
+            <b>Pocmon is for people aged 13 and over.</b> If you are under 18, a parent or guardian must agree
+            before you use it.
           </li>
         </ul>
         <p className={pClass}>
@@ -294,10 +392,17 @@ function PrivacyBody(): JSX.Element {
           <li>
             <b>Settings:</b> light or dark mode, and whether you have answered the storage and
             notification messages. These stay in your browser. So does a count of wrong passwords
-            typed in a row, and the time when you can try again. It does not include the passwords
-            or email addresses typed.
+            typed in a row for each email account, and the time when you can try again. It does not
+            include the passwords or email addresses typed.
           </li>
         </ul>
+        <p className={pClass}>
+          <b>Ads (Android app only):</b> when the Overview screen shows an ad, Google receives your IP address,
+          which can show your general area, an ID that Android gives the app for this purpose (the app set ID),
+          technical details of your phone and app, whether you saw or tapped the ad, and any faults in the ad
+          software. We removed the app’s access to your phone’s advertising ID. We never give the ad software
+          your name, email address, entries or plans.
+        </p>
         <h3 className="font-display text-title-md mt-gutter-sm">4.4 Data worked out from your entries</h3>
         <p className={pClass}>
           Pocmon calculates your balance, spending by category, budget status, streaks, badges,
@@ -355,6 +460,11 @@ function PrivacyBody(): JSX.Element {
               "Our legitimate interest in a working, secure service",
             ],
             [
+              "Show ads that are not personalised, count them and prevent ad fraud, in the Android app",
+              "The ad data in section 4.3",
+              "Our legitimate interest in paying for a free app",
+            ],
+            [
               "Answer your questions and requests",
               "Your email and message, and account data where needed",
               "Our legitimate interest in helping you, or a legal obligation",
@@ -375,8 +485,8 @@ function PrivacyBody(): JSX.Element {
 
       <Section title="6. Who receives data">
         <p className={pClass}>
-          We do not sell or rent personal data, or share it for advertising. The following receive
-          it, only for the reasons shown.
+          We do not sell or rent personal data, or share it for personalised advertising. The following
+          receive it, only for the reasons shown.
         </p>
         <Records labels={["What it receives", "Why"]}
           rows={[
@@ -399,6 +509,11 @@ function PrivacyBody(): JSX.Element {
               "Google (Android account services)",
               "The Google account that you choose, and technical information about the phone and app",
               "To show the account list and sign you in, in the Android app",
+            ],
+            [
+              "Google (AdMob)",
+              "The ad data in section 4.3, from the Android app only",
+              "To show ads that are not personalised, count them and prevent ad fraud",
             ],
             [
               "Our hosting provider",
@@ -428,8 +543,9 @@ function PrivacyBody(): JSX.Element {
           ]}
         />
         <p className={pClass}>
-          <b>When the app contacts Google.</b> Opening Pocmon does not contact Google unless you are
-          signed in with a Google account. On the website, in phone browsers and in Safari, Pocmon
+          <b>When Pocmon contacts Google.</b> Opening the website does not contact Google unless you are
+          signed in with a Google account. The Android app contacts Google to show an ad when you open the
+          Overview screen, whichever account you use. On the website, in phone browsers and in Safari, Pocmon
           loads Google’s sign-in components when you open the sign-in or Profile screen, including
           for people who use an email account, because those browsers can block a sign-in window
           that opens late. In other browsers, they load only when you choose a Google option. The
@@ -497,7 +613,7 @@ function PrivacyBody(): JSX.Element {
             [
               "Count of wrong passwords in a row, and when you can try again",
               "Email",
-              "Until the next correct sign-in",
+              "Until the next correct sign-in to that account, or until you delete it",
             ],
             [
               "Entries and plans",
@@ -767,6 +883,10 @@ function PrivacyBody(): JSX.Element {
           Pocmon is made for students, and some of them are under 18. In this section, “parent”
           includes a lawful guardian.
         </p>
+        <p className={pClass}>
+          Pocmon is not for children under 13. If we learn that someone under 13 has a Google account in Pocmon,
+          we will delete it.
+        </p>
         <h3 className="font-display text-title-md mt-gutter-sm">14.1 Parental consent</h3>
         <p className={pClass}>
           If you are under 18, a parent must read this policy and agree to it before you make an
@@ -832,8 +952,9 @@ function PrivacyBody(): JSX.Element {
         </p>
         <h3 className="font-display text-title-md mt-gutter-sm">14.3 Limits on using children’s data</h3>
         <p className={pClass}>
-          We do not show advertising to children, track them across other sites, or build profiles
-          of them for marketing.
+          We do not check ages, so everyone who uses the Android app gets the ads that Google allows for
+          children: rated for all ages, and not based on the person, their entries or what they do elsewhere.
+          We do not track children across other apps or sites, or build profiles of them for marketing.
         </p>
         <h3 className="font-display text-title-md mt-gutter-sm">14.4 What a parent can do</h3>
         <p className={pClass}>
@@ -883,9 +1004,8 @@ function PrivacyBody(): JSX.Element {
         </p>
         <p className={pClass}>
           <b>United States.</b> We do not sell personal information, or share it for cross-context
-          behavioural advertising. Pocmon is not directed to children under 13, and a child under 13
-          must not make an account unless a parent has contacted us and given the consent that the
-          law requires.
+          behavioural advertising. Pocmon is not directed to children under 13, and they must not make an
+          account.
         </p>
       </Section>
 
@@ -924,8 +1044,8 @@ function TermsBody({ onNavigate }: { onNavigate: (page: LegalKind) => void }): J
       <Section title="1. Agreement">
         <p className={pClass}>
           By creating an account or using Pocmon, you agree to these terms. If you don't agree, please
-          don't use the app. If you're under the age of digital consent in your country, a parent or
-          guardian must agree on your behalf.
+          don't use the app. You must be at least 13 to use Pocmon. If you're under 18, a parent or guardian must read these terms and the
+          Privacy Policy, and agree to both, before you use Pocmon.
         </p>
       </Section>
       <Section title="2. What Pocmon is">
@@ -933,6 +1053,9 @@ function TermsBody({ onNavigate }: { onNavigate: (page: LegalKind) => void }): J
           Pocmon helps students record spending, set a monthly budget and plan savings. It is for
           guidance and education only. <b>Pocmon is not a bank, a payment service, or a licensed
           financial adviser</b>, and answers from Money Coach are not professional financial advice.
+        </p>
+        <p className={pClass}>
+          The Android app is free and shows ads. We don't choose or recommend what they advertise.
         </p>
       </Section>
       <Section title="3. Your account">
