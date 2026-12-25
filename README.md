@@ -36,7 +36,7 @@ Google sign-in requires a Firebase project:
 3. In Firebase **Authentication → Sign-in method**, enable Google. Add the
    app's local and deployed hostnames under **Settings → Authorized domains**.
 4. Create a **Cloud Firestore** database and apply the rules in `firestore.rules`
-   using the Firebase Console or Firebase CLI. Publish them again whenever that
+   with `npx firebase-tools deploy --only firestore:rules`. Publish them again whenever that
    file changes. To limit abuse, set a budget alert, and restrict the API key to
    your own domains in Google Cloud Console. Do not enforce App Check: the app has
    no App Check code, so cloud sync would stop working for everyone.

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// walt dev server runs on port 8000 per spec.
+// Pocmon dev server runs on port 8000 per spec.
 export default defineConfig({
   plugins: [react()],
   server: {

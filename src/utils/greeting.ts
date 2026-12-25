@@ -1,5 +1,6 @@
 import type { FinanceStats } from '../types';
 import { formatINR, parseISODate } from './format';
+import { leftToSpend } from './stats';
 
 export function firstNameOf(name: string): string {
   return name.trim().split(/\s+/)[0];
@@ -18,14 +19,15 @@ export function greeting(firstName: string, dob?: string, now: Date = new Date()
 
 /** The most useful thing to know today, from the person's own entries. */
 export function dayNote(
-  { budget, noSpendStreak, transactionCount }: Pick<FinanceStats, 'budget' | 'noSpendStreak' | 'transactionCount'>,
+  stats: Pick<FinanceStats, 'budget' | 'totalIn' | 'currentBalance' | 'noSpendStreak' | 'transactionCount'>,
   now: Date = new Date(),
 ): string {
+  const { budget, noSpendStreak, transactionCount } = stats;
   // Near or over the limit has its own warning on the Overview.
   if (budget.state === 'safe') {
     const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const daysLeft = lastDay - now.getDate() + 1;
-    const perDay = Math.floor(budget.remaining / daysLeft);
+    const perDay = Math.floor(leftToSpend(stats) / daysLeft);
     if (perDay >= 1) {
       const month = now.toLocaleDateString('en-IN', { month: 'long' });
       return daysLeft === 1

@@ -198,14 +198,15 @@ export function DemoTour({ onKeep, onReset, onNavigate, onLoadSample }: DemoTour
 
         <div className="flex items-start justify-between gap-gutter-sm">
           <h2 className="font-display text-headline-sm text-ink-primary">{step.title}</h2>
-          <button
-            type="button"
-            onClick={onKeep}
-            aria-label="Skip tour"
-            className="press text-ink-secondary hover:text-ink-primary shrink-0"
-          >
-            <Icon name="close" className="text-title-md" />
-          </button>
+          {!last && (
+            <button
+              type="button"
+              onClick={onKeep}
+              className="press font-label text-label-lg px-gutter-xs py-gutter-xs text-ink-secondary hover:text-ink-primary shrink-0"
+            >
+              Skip tour
+            </button>
+          )}
         </div>
 
         <p className="font-body text-body-md text-ink-secondary text-pretty">{step.body}</p>

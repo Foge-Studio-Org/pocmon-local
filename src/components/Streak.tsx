@@ -89,7 +89,7 @@ export function Streak({ transactions }: { transactions: readonly Transaction[] 
           : `No spending, day ${selectedRun} in a row`;
 
   return (
-    <div className="flex flex-col gap-gutter-lg">
+    <div className="streak flex flex-col gap-gutter-lg">
       <div className="flex flex-wrap items-end justify-between gap-x-gutter-xl gap-y-gutter-md">
         <div>
           <p className="font-headline text-headline-lg-mobile tabular-nums text-light-on-surface">

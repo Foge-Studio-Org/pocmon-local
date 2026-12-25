@@ -11,7 +11,7 @@ import { Badges } from '../Badges';
 import { ageFromISO, currencySymbol, formatLongDate, formatMonthYear, parseISODate, todayISO } from '../../utils/format';
 import { prepareGooglePopup } from '../../utils/firebase';
 import { downloadFile } from '../../utils/download';
-import { HERE } from '../../utils/native';
+import { HERE, useUnsavedGuard } from '../../utils/native';
 import { readCopy } from '../../utils/storage';
 import { firstNameOf } from '../../utils/greeting';
 
@@ -54,6 +54,11 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
 
   // Once a date of birth is recorded it can't be changed.
   const dobLocked = Boolean(user.dob);
+
+  useUnsavedGuard(
+    editing &&
+      (name !== user.name || country !== (user.country ?? '') || dob !== (user.dob ?? '') || phone !== (user.phone ?? '')),
+  );
 
   const startEditing = (): void => {
     setName(user.name);
@@ -130,253 +135,258 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
 
   return (
     <div className="flex flex-col gap-gutter-xl">
-      <SectionCard title="Your profile" icon="person">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-gutter-lg">
-          <Coin name={firstNameOf(user.name)} detail={joined ? formatMonthYear(joined) : undefined} className="w-36 h-36" />
-          <div className="flex flex-col min-w-0 max-w-full">
-            <span className="font-display text-headline-sm text-ink-primary truncate">{user.name}</span>
-            <span className="font-mono text-body-sm text-ink-secondary truncate">
-              {user.email || 'No email on this profile'}
-            </span>
-            {joined && (
-              <span className="font-body text-body-sm text-ink-secondary">With Pocmon since {formatMonthYear(joined)}</span>
-            )}
-            <span className="mt-gutter-xs inline-flex items-center gap-gutter-xs self-start comic-badge rounded-full bg-mint-cream text-ink-primary px-gutter-md py-gutter-xs font-label text-label-sm">
-              <Icon name="id_card" className="text-body-md" />
-              {accountKind(user)}
-            </span>
-          </div>
-        </div>
-      </SectionCard>
-
-      <SectionCard title="Appearance" icon={theme === 'dark' ? 'sun' : 'moon'}>
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
-        >
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} className="text-title-md" />
-          Switch to {theme === 'dark' ? 'light' : 'dark'} mode
-        </button>
-      </SectionCard>
-
-      <SectionCard title="Personal details" icon="id_card">
-        {editing ? (
-          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-ink-secondary">Name</span>
-              <input
-                type="text"
-                value={name}
-                autoComplete="name"
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
-                className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
-              />
-            </label>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-ink-secondary">
-                  Country
-                  {currency && (
-                    <span className="text-ink-primary">
-                      {', '}{currency} ({currencySymbol(currency)})
-                    </span>
-                  )}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-start">
+        <div className="flex flex-col gap-gutter-xl min-w-0">
+          <SectionCard title="Your profile" icon="person">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-gutter-lg">
+              <Coin name={firstNameOf(user.name)} detail={joined ? formatMonthYear(joined) : undefined} className="w-36 h-36" />
+              <div className="flex flex-col min-w-0 max-w-full">
+                <span className="font-display text-headline-sm text-ink-primary truncate">{user.name}</span>
+                <span className="font-mono text-body-sm text-ink-secondary truncate">
+                  {user.email || 'No email on this profile'}
                 </span>
-                <select
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
-                >
-                  <option value="">Not set</option>
-                  {COUNTRY_NAMES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-ink-secondary">Date of birth</span>
-                <input
-                  type="date"
-                  value={dob}
-                  max={todayISO()}
-                  disabled={dobLocked}
-                  autoComplete="bday"
-                  onChange={(e) => setDob(e.target.value)}
-                  className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none disabled:opacity-60 disabled:cursor-not-allowed"
-                />
-                {dobLocked && (
-                  <span className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
-                    <Icon name="lock" className="text-body-md" />
-                    Date of birth can't be changed once set.
-                  </span>
+                {joined && (
+                  <span className="font-body text-body-sm text-ink-secondary">With Pocmon since {formatMonthYear(joined)}</span>
                 )}
-              </label>
+                <span className="mt-gutter-xs inline-flex items-center gap-gutter-xs self-start comic-badge rounded-full bg-mint-cream text-ink-primary px-gutter-md py-gutter-xs font-label text-label-sm">
+                  <Icon name="id_card" className="text-body-md" />
+                  {accountKind(user)}
+                </span>
+              </div>
             </div>
+          </SectionCard>
 
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-ink-secondary">Phone number</span>
-              <input
-                type="tel"
-                value={phone}
-                inputMode="tel"
-                autoComplete="tel"
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="e.g. +91 98765 43210"
-                className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
-              />
-            </label>
+          <SectionCard title="Appearance" icon={theme === 'dark' ? 'sun' : 'moon'}>
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="comic-btn press self-start px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} className="text-title-md" />
+              Switch to {theme === 'dark' ? 'light' : 'dark'} mode
+            </button>
+          </SectionCard>
 
-            {error && (
-              <p
-                role="alert"
-                className="font-body text-body-sm text-mint-cream bg-ink-primary border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm"
-              >
-                {error}
-              </p>
+          <SectionCard title="Personal details" icon="id_card">
+            {editing ? (
+              <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-ink-secondary">Name</span>
+                  <input
+                    type="text"
+                    value={name}
+                    autoComplete="name"
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md text-ink-secondary">
+                      Country
+                      {currency && (
+                        <span className="text-ink-primary">
+                          {', '}{currency} ({currencySymbol(currency)})
+                        </span>
+                      )}
+                    </span>
+                    <select
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                      className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
+                    >
+                      <option value="">Not set</option>
+                      {COUNTRY_NAMES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md text-ink-secondary">Date of birth</span>
+                    <input
+                      type="date"
+                      value={dob}
+                      max={todayISO()}
+                      disabled={dobLocked}
+                      autoComplete="bday"
+                      onChange={(e) => setDob(e.target.value)}
+                      className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                    />
+                    {dobLocked && (
+                      <span className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
+                        <Icon name="lock" className="text-body-md" />
+                        Date of birth can't be changed once set.
+                      </span>
+                    )}
+                  </label>
+                </div>
+
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-ink-secondary">Phone number</span>
+                  <input
+                    type="tel"
+                    value={phone}
+                    inputMode="tel"
+                    autoComplete="tel"
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="e.g. +91 98765 43210"
+                    className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
+                  />
+                </label>
+
+                {error && (
+                  <p
+                    role="alert"
+                    className="font-body text-body-sm text-mint-cream bg-ink-primary border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm"
+                  >
+                    {error}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-gutter-sm">
+                  <button
+                    type="submit"
+                    className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+                  >
+                    <Icon name="check" className="text-title-md" />
+                    Save changes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(false);
+                      setError(null);
+                    }}
+                    className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-md text-label-md min-h-[44px]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="flex flex-col gap-gutter-md">
+                <dl className="flex flex-col gap-gutter-sm">
+                  <DetailRow label="Name" value={user.name} />
+                  <DetailRow
+                    label="Country"
+                    value={
+                      user.country
+                        ? `${user.country}, ${currencyForCountry(user.country)} (${currencySymbol(currencyForCountry(user.country))})`
+                        : 'Not set'
+                    }
+                  />
+                  <DetailRow label="Phone" value={user.phone || 'Not set'} />
+                  <DetailRow
+                    label="Date of birth"
+                    value={user.dob ? formatLongDate(user.dob) : 'Not set'}
+                  />
+                  <DetailRow label="Age" value={age !== null ? `${age} years` : 'Not set'} />
+                </dl>
+
+                {saved && (
+                  <p className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
+                    <Icon name="check_circle" className="text-title-md" />
+                    Profile saved.
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={startEditing}
+                  className="comic-btn comic-cta press self-start px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+                >
+                  <Icon name="edit" className="text-title-md" />
+                  Edit details
+                </button>
+              </div>
             )}
+          </SectionCard>
+        </div>
+        <div className="flex flex-col gap-gutter-xl min-w-0">
+          <SectionCard title="Badges" icon="medal">
+            <Badges badges={badges} />
+          </SectionCard>
 
-            <div className="flex items-center gap-gutter-sm">
+          {user.authProvider !== 'google' && (
+            <SectionCard title="Sync across devices" icon="cloud">
+              <div className="flex flex-col items-start gap-gutter-md">
+                <p className="font-body text-body-md text-ink-secondary">
+                  Connect a Google account to see your entries on your other devices. If that account
+                  already has entries, you can choose which to keep. Your email account also stays in this{' '}
+                  {HERE} with a copy of the entries, until you sign in to it and delete it.
+                </p>
+                {error && (
+                  <p role="alert" className="font-body text-body-sm text-ink-primary bg-mint-cream border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void connectGoogle()}
+                  disabled={connecting || !auth.firebaseConfigured}
+                  className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <Icon name="login" className="text-title-md" />
+                  {connecting ? 'Connecting…' : 'Connect Google account'}
+                </button>
+                {!auth.firebaseConfigured && (
+                  <p className="font-body text-body-sm text-ink-secondary">
+                    Google sync is not available right now.
+                  </p>
+                )}
+              </div>
+            </SectionCard>
+          )}
+
+          {user.authProvider === 'google' && (
+            <p className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
+              <Icon name="cloud" className="text-title-md" />
+              Google account connected
+            </p>
+          )}
+
+          <SectionCard title="Your data" icon="shield">
+            <p className="font-body text-body-md text-ink-secondary">
+              Download a copy of your profile, entries and plans, and keep it somewhere safe. Restoring a copy
+              adds the entries and plans that are missing here.
+            </p>
+            <div className="flex flex-wrap gap-gutter-md">
               <button
-                type="submit"
-                className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
+                type="button"
+                onClick={downloadData}
+                className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
               >
-                <Icon name="check" className="text-title-md" />
-                Save changes
+                <Icon name="arrow_downward" className="text-title-md" />
+                Download my data
               </button>
+              <label className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px] cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2">
+                <Icon name="history" className="text-title-md" />
+                Restore a copy
+                <input type="file" accept=".json,application/json" onChange={(e) => void restoreData(e)} className="sr-only" />
+              </label>
               <button
                 type="button"
                 onClick={() => {
-                  setEditing(false);
-                  setError(null);
+                  setDeleteError(null);
+                  setConfirmingDelete(true);
                 }}
-                className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-md text-label-md min-h-[44px]"
+                className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px] text-light-error"
               >
-                Cancel
+                <Icon name="delete" className="text-title-md" />
+                Delete account
               </button>
             </div>
-          </form>
-        ) : (
-          <div className="flex flex-col gap-gutter-md">
-            <dl className="flex flex-col gap-gutter-sm">
-              <DetailRow label="Name" value={user.name} />
-              <DetailRow
-                label="Country"
-                value={
-                  user.country
-                    ? `${user.country}, ${currencyForCountry(user.country)} (${currencySymbol(currencyForCountry(user.country))})`
-                    : 'Not set'
-                }
-              />
-              <DetailRow label="Phone" value={user.phone || 'Not set'} />
-              <DetailRow
-                label="Date of birth"
-                value={user.dob ? formatLongDate(user.dob) : 'Not set'}
-              />
-              <DetailRow label="Age" value={age !== null ? `${age} years` : 'Not set'} />
-            </dl>
-
-            {saved && (
-              <p className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
-                <Icon name="check_circle" className="text-title-md" />
-                Profile saved.
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={startEditing}
-              className="comic-btn comic-cta press self-start px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
-            >
-              <Icon name="edit" className="text-title-md" />
-              Edit details
-            </button>
-          </div>
-        )}
-      </SectionCard>
-
-      <SectionCard title="Badges" icon="medal">
-        <Badges badges={badges} />
-      </SectionCard>
-
-      {user.authProvider !== 'google' && (
-        <SectionCard title="Sync across devices" icon="cloud">
-          <div className="flex flex-col items-start gap-gutter-md">
-            <p className="font-body text-body-md text-ink-secondary">
-              Connect a Google account to see your entries on your other devices. If that account
-              already has entries, you can choose which to keep. Your email account also stays in this{' '}
-              {HERE} with a copy of the entries, until you sign in to it and delete it.
+            <p role="status" className="font-body text-body-sm text-ink-secondary">
+              {restoreNote}
             </p>
-            {error && (
-              <p role="alert" className="font-body text-body-sm text-ink-primary bg-mint-cream border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm">
-                {error}
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={() => void connectGoogle()}
-              disabled={connecting || !auth.firebaseConfigured}
-              className="comic-btn comic-cta press px-gutter-xl py-gutter-md text-label-lg min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <Icon name="login" className="text-title-md" />
-              {connecting ? 'Connecting…' : 'Connect Google account'}
-            </button>
-            {!auth.firebaseConfigured && (
-              <p className="font-body text-body-sm text-ink-secondary">
-                Google sync is not available right now.
-              </p>
-            )}
-          </div>
-        </SectionCard>
-      )}
-
-      {user.authProvider === 'google' && (
-        <p className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ink-secondary">
-          <Icon name="cloud" className="text-title-md" />
-          Google account connected
-        </p>
-      )}
-
-      <SectionCard title="Your data" icon="shield">
-        <p className="font-body text-body-md text-ink-secondary">
-          Download a copy of your profile, entries and plans, and keep it somewhere safe. Restoring a copy
-          adds the entries and plans that are missing here.
-        </p>
-        <div className="flex flex-wrap gap-gutter-md">
-          <button
-            type="button"
-            onClick={downloadData}
-            className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px]"
-          >
-            <Icon name="arrow_downward" className="text-title-md" />
-            Download my data
-          </button>
-          <label className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px] cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2">
-            <Icon name="history" className="text-title-md" />
-            Restore a copy
-            <input type="file" accept=".json,application/json" onChange={(e) => void restoreData(e)} className="sr-only" />
-          </label>
-          <button
-            type="button"
-            onClick={() => {
-              setDeleteError(null);
-              setConfirmingDelete(true);
-            }}
-            className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px] text-light-error"
-          >
-            <Icon name="delete" className="text-title-md" />
-            Delete account
-          </button>
+          </SectionCard>
         </div>
-        <p role="status" className="font-body text-body-sm text-ink-secondary">
-          {restoreNote}
-        </p>
-      </SectionCard>
+      </div>
 
       {confirmingDelete && (
         <Modal title="Delete your account?" onClose={closeDelete}>

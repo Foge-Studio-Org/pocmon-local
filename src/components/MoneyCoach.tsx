@@ -18,7 +18,7 @@ interface ChatMessage {
 const WELCOME: ChatMessage = {
   id: 0,
   role: 'assistant',
-  text: 'Ask about your balance, spending for any period, categories, income, budget, savings targets or streaks. Tap a question below and the answer appears here. Answers are calculated from the entries you have added.',
+  text: 'Ask about your balance, spending for any period, categories, income, budget, savings targets or streaks. Choose a question and the answer appears here. Answers are calculated from the entries you have added.',
 };
 
 export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): JSX.Element {
@@ -40,7 +40,7 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
   };
 
   return (
-    <section className="comic-card overflow-hidden flex flex-col min-h-[560px]" aria-label="Money Coach chat">
+    <section className="comic-card coach-panel overflow-hidden flex flex-col min-h-[560px]" aria-label="Money Coach chat">
       <header className="flex items-center gap-gutter-md border-b border-light-outline p-gutter-lg">
         <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shrink-0">
           <Icon name="coach" className="text-title-md" />
@@ -58,7 +58,7 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
         role="log"
         aria-live="polite"
         aria-label="Conversation with Money Coach"
-        className="flex-1 min-h-[250px] max-h-[440px] overflow-y-auto flex flex-col gap-gutter-lg p-gutter-lg"
+        className="flex-1 min-h-[250px] max-h-[440px] lg:max-h-none lg:min-h-0 overflow-y-auto flex flex-col gap-gutter-lg p-gutter-lg"
       >
         {messages.map((message) => (
           <li
@@ -88,7 +88,7 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
         ))}
       </ol>
 
-      <div className="border-t border-light-outline p-gutter-lg flex flex-col gap-gutter-md">
+      <div className="coach-questions border-t border-light-outline p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-center gap-gutter-sm flex-wrap" role="group" aria-label="Suggested question topics">
           {COACH_SUGGESTION_GROUPS.map((group, index) => (
             <button
@@ -106,13 +106,13 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-gutter-xs max-h-48 overflow-y-auto">
+        <div className="flex flex-wrap lg:flex-col gap-gutter-xs lg:gap-gutter-sm max-h-48 lg:max-h-none overflow-y-auto">
           {COACH_SUGGESTION_GROUPS[topic].questions.map((suggestion) => (
             <button
               key={suggestion}
               type="button"
               onClick={() => sendQuestion(suggestion)}
-              className="press rounded-md border border-light-outline bg-light-surface px-gutter-md py-gutter-xs font-label text-label-sm text-light-primary hover:bg-light-surface-variant"
+              className="press rounded-md border border-light-outline bg-light-surface px-gutter-md py-gutter-xs font-label text-label-sm text-light-primary lg:text-left lg:py-gutter-sm hover:bg-light-surface-variant"
             >
               {suggestion}
             </button>

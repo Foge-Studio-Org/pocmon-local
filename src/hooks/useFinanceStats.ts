@@ -14,6 +14,7 @@ import {
   computeTargetPlans,
   currentBalance,
   evaluatePromises,
+  isOverdrawn,
   noSpendStreak,
   totalIn,
   totalOut,
@@ -52,6 +53,7 @@ export function useFinanceStats(
     const tIn = totalIn(transactions);
     const tOut = totalOut(transactions);
     const balance = currentBalance(transactions);
+    const overdrawn = isOverdrawn({ totalIn: tIn, currentBalance: balance });
     const breakdown = categoryBreakdown(transactions);
     const topCategory = breakdown.length > 0 ? breakdown[0] : null;
     const goalProgress = computeGoalProgress(goal, balance, now);
@@ -64,6 +66,7 @@ export function useFinanceStats(
       totalOut: tOut,
       goal: goalProgress,
       budget: budgetStatus,
+      overdrawnBy: overdrawn ? -balance : 0,
       promiseResults,
       noSpendStreak: streak,
       now,
@@ -80,6 +83,7 @@ export function useFinanceStats(
         ...computeTargetPlans(targets, earnedBalance, now).map((p) => p.percent),
       ),
       budget: budgetStatus,
+      overdrawn,
       noSpendStreak: streak,
       promiseResults,
     });

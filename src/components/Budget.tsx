@@ -4,12 +4,15 @@ import type { BudgetSettings, BudgetState, BudgetStatus, FieldErrors } from '../
 import { validateBudget, hasErrors } from '../utils/validation';
 import type { BudgetInput } from '../utils/validation';
 import { currencySymbol, formatINR } from '../utils/format';
+import { useUnsavedGuard } from '../utils/native';
 import { Icon } from './ui/Icon';
 
 interface BudgetProps {
   budget: BudgetSettings | null;
   status: BudgetStatus;
   onSave: (budget: BudgetSettings) => void;
+  /** Shows "Remove" while an existing budget is edited. */
+  onRemove?: () => void;
   /** Shows "Skip for now" beside the save button. */
   onSkip?: () => void;
 }
@@ -37,12 +40,14 @@ const STATE_META: Record<BudgetState, { label: string; bar: string; chip: string
     unset: { label: '', bar: '', chip: '', icon: '' },
   };
 
-export function Budget({ budget, status, onSave, onSkip }: BudgetProps): JSX.Element {
+export function Budget({ budget, status, onSave, onRemove, onSkip }: BudgetProps): JSX.Element {
   const [editing, setEditing] = useState(!budget);
   const [input, setInput] = useState<BudgetInput>({
     monthlyLimit: budget ? String(budget.monthlyLimit) : '',
   });
   const [errors, setErrors] = useState<FieldErrors<BudgetInput>>({});
+  // In the welcome, which has the skip button, Back only puts the app away.
+  useUnsavedGuard(editing && !onSkip && input.monthlyLimit !== (budget ? String(budget.monthlyLimit) : ''));
 
   const handleSubmit = (event: FormEvent): void => {
     event.preventDefault();
@@ -136,6 +141,20 @@ export function Budget({ budget, status, onSave, onSkip }: BudgetProps): JSX.Ele
                 className="comic-btn press bg-surface-paper px-gutter-lg py-gutter-md text-label-md min-h-[44px]"
               >
                 {onSkip ? 'Skip for now' : 'Cancel'}
+              </button>
+            )}
+            {budget && onRemove && (
+              <button
+                type="button"
+                onClick={() => {
+                  onRemove();
+                  setInput({ monthlyLimit: '' });
+                  setErrors({});
+                }}
+                className="comic-btn comic-cta-ink press px-gutter-lg py-gutter-md text-label-md min-h-[44px]"
+              >
+                <Icon name="delete" className="text-title-md" />
+                Remove
               </button>
             )}
           </div>

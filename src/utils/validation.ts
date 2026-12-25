@@ -8,6 +8,14 @@ export function isValidEmail(email: string): boolean {
   return EMAIL_RE.test(email.trim());
 }
 
+/** The first problem from the top of the sign-up form, or null. */
+export function signUpProblem({ name, email, password }: { name: string; email: string; password: string }): string | null {
+  if (!name.trim()) return 'Enter your name.';
+  if (!isValidEmail(email)) return 'Enter a valid email address.';
+  if (password.length < 8) return 'Password must be at least 8 characters.';
+  return null;
+}
+
 /** Larger amounts would overflow the totals or lose their last digits. */
 const MAX_AMOUNT = 1_000_000_000_000;
 const TOO_LARGE = 'That amount is too large.';

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Transaction, TransactionDraft, TransactionFilters } from '../../types';
 import { EMPTY_FILTERS } from '../../types';
 import { SectionCard } from '../ui/SectionCard';
@@ -6,7 +6,7 @@ import { TransactionForm } from '../TransactionForm';
 import { Filters } from '../Filters';
 import { TransactionHistory } from '../TransactionHistory';
 import { Modal } from '../ui/Modal';
-import { Icon } from '../ui/Icon';
+import { UndoToast } from '../ui/UndoToast';
 import { applyFilters, filtersAreActive } from '../../utils/filter';
 import { sortTransactions } from '../../utils/stats';
 
@@ -44,13 +44,6 @@ export function TransactionsView({
     return applyFilters(sorted, filters);
   }, [transactions, filters]);
 
-  // Auto-dismiss the undo toast.
-  useEffect(() => {
-    if (!undo) return;
-    const timer = window.setTimeout(() => setUndo(null), 6000);
-    return () => window.clearTimeout(timer);
-  }, [undo]);
-
   const handleDelete = (t: Transaction): void => {
     onDelete(t.id);
     setUndo(t);
@@ -62,13 +55,14 @@ export function TransactionsView({
   };
 
   return (
-    <div className="flex flex-col gap-gutter-xl">
-      <SectionCard title="Add an entry" icon="add_circle">
+    <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-gutter-xl items-start">
+      <SectionCard title="Add an entry" icon="add_circle" className="min-w-0 lg:sticky lg:top-0">
         <TransactionForm submitLabel="Add entry" onSubmit={onAdd} />
       </SectionCard>
 
       <SectionCard
         title="History"
+        className="min-w-0"
         icon="receipt"
         action={
           <span className="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">
@@ -108,24 +102,7 @@ export function TransactionsView({
         </Modal>
       )}
 
-      {undo && (
-        <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-40px)] max-w-md">
-          <div className="flex items-center justify-between gap-gutter-md rounded-md bg-ink-primary text-surface-paper border-2 border-ink-primary shadow-comic px-gutter-lg py-gutter-md">
-            <span className="flex items-center gap-gutter-sm font-body text-body-md">
-              <Icon name="delete" className="text-title-md" />
-              Entry deleted
-            </span>
-            <button
-              type="button"
-              onClick={handleUndo}
-              className="press inline-flex items-center gap-gutter-xs rounded-md bg-mint-sage text-ink-primary border-2 border-ink-primary px-gutter-lg py-gutter-xs font-label text-label-md"
-            >
-              <Icon name="undo" className="text-title-md" />
-              Undo
-            </button>
-          </div>
-        </div>
-      )}
+      {undo && <UndoToast key={undo.id} message="Entry deleted" onUndo={handleUndo} onClose={() => setUndo(null)} />}
     </div>
   );
 }

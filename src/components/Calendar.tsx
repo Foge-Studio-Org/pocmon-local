@@ -1,6 +1,6 @@
 import type { PromiseStatus } from '../types';
 import { buildMonthGrid, WEEKDAY_INITIALS, addMonths } from '../utils/calendar';
-import { formatMonthYear, todayISO } from '../utils/format';
+import { formatLongDate, formatMonthYear, todayISO } from '../utils/format';
 import { Icon } from './ui/Icon';
 
 export interface DayMarker {
@@ -116,9 +116,9 @@ export function Calendar({
               key={cell.iso}
               type="button"
               aria-pressed={selected}
-              aria-label={`${cell.iso}${marker?.noSpend ? ', no spending' : ''}`}
+              aria-label={`${formatLongDate(cell.iso)}${marker?.noSpend ? ', no spending' : ''}`}
               onClick={() => onSelectDay(cell.iso)}
-              className={`flex items-center justify-center aspect-square rounded-lg font-label text-label-md tabular-nums transition-colors duration-state-change ${toneClass} ${ringClass}`}
+              className={`flex items-center justify-center aspect-square md:max-lg:aspect-[3/2] rounded-lg font-label text-label-md tabular-nums transition-colors duration-state-change ${toneClass} ${ringClass}`}
             >
               {cell.day}
             </button>

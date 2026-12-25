@@ -3,6 +3,7 @@ import type {
   BudgetSettings,
   BudgetStatus,
   CategoryBreakdownEntry,
+  FinanceStats,
   GoalProgress,
   PlanPromise,
   PromiseResult,
@@ -61,6 +62,12 @@ export function categoryBreakdown(transactions: readonly Transaction[]): Categor
     .sort((a, b) => b.total - a.total);
 }
 
+/** Days to save in up to and including `iso`. Today counts, as in the monthly budget: 1 on the day itself, below 1 once it has passed. */
+function daysLeftUntil(iso: string, now: Date): number {
+  const date = parseISODate(iso);
+  return date ? daysBetween(now, date) + 1 : 0;
+}
+
 export function computeGoalProgress(
   goal: SavingsGoal | null,
   balance: number,
@@ -86,9 +93,8 @@ export function computeGoalProgress(
   const percent =
     goal.targetAmount > 0 ? Math.max(0, Math.min(100, (balance / goal.targetAmount) * 100)) : 0;
 
-  const target = parseISODate(goal.targetDate);
-  const daysRemaining = target ? daysBetween(now, target) : 0;
-  const overdue = !reached && daysRemaining < 0;
+  const daysRemaining = daysLeftUntil(goal.targetDate, now);
+  const overdue = !reached && daysRemaining < 1;
   const dailyNeeded =
     reached || daysRemaining <= 0 ? 0 : Math.ceil(remaining / daysRemaining);
 
@@ -134,9 +140,8 @@ export function computeTargetPlans(
     const reached = amount > 0 && remaining === 0;
     const percent = amount > 0 ? Math.max(0, Math.min(100, (saved / amount) * 100)) : 0;
 
-    const targetDate = parseISODate(target.targetDate);
-    const daysRemaining = targetDate ? daysBetween(now, targetDate) : 0;
-    const overdue = !reached && daysRemaining < 0;
+    const daysRemaining = daysLeftUntil(target.targetDate, now);
+    const overdue = !reached && daysRemaining < 1;
     const dailyNeeded = reached || daysRemaining <= 0 ? 0 : Math.ceil(remaining / daysRemaining);
 
     return { target, saved, remaining, percent, reached, daysRemaining, overdue, dailyNeeded };
@@ -186,6 +191,16 @@ export function computeBudgetStatus(
     remaining: budget.monthlyLimit - spent,
     state,
   };
+}
+
+/** Whether more was spent than received. Without any income on record the balance says nothing about the money someone has. */
+export function isOverdrawn({ totalIn, currentBalance }: Pick<FinanceStats, 'totalIn' | 'currentBalance'>): boolean {
+  return totalIn > 0 && Math.round(currentBalance * 100) < 0;
+}
+
+/** What can still be spent this month: what the budget has left, but never more than the balance if income is on record. */
+export function leftToSpend({ budget, totalIn, currentBalance }: Pick<FinanceStats, 'budget' | 'totalIn' | 'currentBalance'>): number {
+  return totalIn > 0 ? Math.min(budget.remaining, currentBalance) : budget.remaining;
 }
 
 /**

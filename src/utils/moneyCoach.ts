@@ -1,5 +1,5 @@
 import type { FinanceStats, SavingsTarget, Transaction, TransactionCategory, TransactionType } from '../types';
-import { computeTargetPlans, noSpendRuns } from './stats';
+import { computeTargetPlans, leftToSpend, noSpendRuns } from './stats';
 import { daysBetween, formatDate, formatINR, formatMonthYear, parseISODate, toISODate } from './format';
 
 export interface LocalCoachContext {
@@ -393,7 +393,12 @@ export function answerLocalCoachQuestion(
       if (stats.budget.remaining <= 0) {
         return `You've used all of this month's budget of ${formatINR(stats.budget.monthlyLimit)}${stats.budget.remaining < 0 ? ` and are ${formatINR(-stats.budget.remaining)} over` : ''}. Try to keep the remaining ${days} spend-free.`;
       }
-      return `You have ${formatINR(stats.budget.remaining)} left in this month's budget. Spread over the ${days} left (including today), that's about ${formatINR(stats.budget.remaining / daysLeftInMonth)} a day.`;
+      const left = leftToSpend(stats);
+      if (left <= 0) {
+        return `You have ${formatINR(stats.budget.remaining)} left in this month's budget, but your balance is ${formatINR(stats.currentBalance)}, so there is nothing to spend until you receive more money.`;
+      }
+      const limitedBy = left < stats.budget.remaining ? `, but only ${formatINR(left)} in your balance` : '';
+      return `You have ${formatINR(stats.budget.remaining)} left in this month's budget${limitedBy}. Spread over the ${days} left (including today), that's about ${formatINR(left / daysLeftInMonth)} a day.`;
     }
     const goalNote = stats.goal.configured && !stats.goal.reached
       ? ` To stay on track for your savings goal, set aside ${formatINR(stats.goal.dailyNeeded)} a day first.`
@@ -409,7 +414,7 @@ export function answerLocalCoachQuestion(
     const gap = stats.budget.monthlyLimit - projected;
     return gap >= 0
       ? `${base} That's ${formatINR(gap)} under your budget of ${formatINR(stats.budget.monthlyLimit)}.`
-      : `${base} That's ${formatINR(-gap)} over your budget of ${formatINR(stats.budget.monthlyLimit)}; aim for ${formatINR(Math.max(0, stats.budget.remaining) / daysLeftInMonth)} a day to stay within it.`;
+      : `${base} That's ${formatINR(-gap)} over your budget of ${formatINR(stats.budget.monthlyLimit)}; aim for ${formatINR(Math.max(0, leftToSpend(stats)) / daysLeftInMonth)} a day to stay within it.`;
   }
 
   if (/\b(days (are )?(left|remaining)|when does the month end)\b/.test(normalized) && !/\b(goal|targets?)\b/.test(normalized)) {

@@ -17,6 +17,8 @@ interface AlertInputs {
   totalOut: number;
   goal: GoalProgress;
   budget: BudgetStatus;
+  /** Money spent beyond what was received, 0 if none. */
+  overdrawnBy: number;
   promiseResults: readonly PromiseResult[];
   noSpendStreak: number;
   now?: Date;
@@ -33,6 +35,7 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
     totalOut,
     goal,
     budget,
+    overdrawnBy,
     promiseResults,
     noSpendStreak,
     now = new Date(),
@@ -121,6 +124,17 @@ export function buildSmartAlerts(inputs: AlertInputs): SmartAlert[] {
       icon: 'fire',
       title: 'No-spend streak',
       message: `${noSpendStreak} days in a row without spending.`,
+    });
+  }
+
+  // Balance below zero, which a budget larger than the balance would not show.
+  if (overdrawnBy > 0) {
+    alerts.push({
+      id: 'balance',
+      tone: 'urgent',
+      icon: 'warning',
+      title: 'Balance below zero',
+      message: `You've spent ${formatINR(overdrawnBy)} more than you've received. If you got money that isn't here yet, add it.`,
     });
   }
 
