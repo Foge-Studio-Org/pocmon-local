@@ -1,13 +1,15 @@
 import { TRANSACTION_CATEGORIES } from '../types';
 import type { FinanceData, TransactionCategory, UserAccount } from '../types';
 import { parseISODate } from './format';
-import { EMPTY_DATA } from './merge';
+import type { Attempts } from './attempts';
+import { EMPTY_DATA, hasFinanceData } from './merge';
 
 const USERS_KEY = 'moneywise.users';
 const SESSION_KEY = 'moneywise.session';
 const DATA_PREFIX = 'moneywise.data.';
 const UNSYNCED_PREFIX = 'moneywise.unsynced.';
 const BADGES_PREFIX = 'moneywise.badges.';
+const ATTEMPTS_KEY = 'moneywise.attempts';
 const PENDING_GOOGLE_IMPORT_KEY = 'moneywise.pending-google-import';
 
 function read<T>(key: string, fallback: T): T {
@@ -71,6 +73,18 @@ export function loadSession(): string | null {
 export function saveSession(userId: string | null): void {
   if (userId === null) remove(SESSION_KEY);
   else write(SESSION_KEY, userId);
+}
+
+export function loadAttempts(): Attempts {
+  const saved = read<unknown>(ATTEMPTS_KEY, null);
+  return isRecord(saved) && isAmount(saved.count) && isAmount(saved.until)
+    ? { count: saved.count, until: saved.until }
+    : { count: 0, until: 0 };
+}
+
+export function saveAttempts(attempts: Attempts | null): void {
+  if (attempts) write(ATTEMPTS_KEY, attempts);
+  else remove(ATTEMPTS_KEY);
 }
 
 /** Run `onChange` when another tab signs in or out. */
@@ -143,6 +157,16 @@ export function normalizeFinanceData(value: unknown): FinanceData {
           : null,
     ),
   };
+}
+
+/** The entries and plans in a file from "Download my data", or null if it has none. */
+export function readCopy(text: string): FinanceData | null {
+  try {
+    const copy = normalizeFinanceData(JSON.parse(text));
+    return hasFinanceData(copy) ? copy : null;
+  } catch {
+    return null;
+  }
 }
 
 export function loadFinanceData(userId: string): FinanceData {

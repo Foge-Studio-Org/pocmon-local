@@ -13,8 +13,11 @@ import {
   clearPendingGoogleImport,
   clearUnclaimedGoogleImport,
   watchSession,
+  loadAttempts,
+  saveAttempts,
 } from '../utils/storage';
 import { hashPassword, isLegacyHash, verifyPassword, wrapLegacyHash } from '../utils/hash';
+import { afterWrongPassword, minutesToWait } from '../utils/attempts';
 import { isValidEmail } from '../utils/validation';
 import { createId } from '../utils/id';
 import { todayISO } from '../utils/format';
@@ -191,11 +194,19 @@ export function useAuth(): UseAuth {
   }, []);
 
   const signIn = useCallback(async ({ email, password }: Credentials): Promise<AuthResult> => {
+    // shortcut: this browser holds both the limit and the accounts, so someone with developer
+    // tools can clear it. Move email accounts to a server for a limit that holds.
+    const wait = minutesToWait(loadAttempts(), Date.now());
+    if (wait > 0) {
+      return { ok: false, error: `Too many wrong passwords. Try again in ${wait} ${wait === 1 ? 'minute' : 'minutes'}.` };
+    }
     let user = findByEmail(email);
     try {
       if (!user || !(await verifyPassword(password, user.passwordHash))) {
+        saveAttempts(afterWrongPassword(loadAttempts(), Date.now()));
         return { ok: false, error: 'Email or password is incorrect.' };
       }
+      saveAttempts(null);
       if (isLegacyHash(user.passwordHash)) {
         const upgraded = { ...user, passwordHash: await hashPassword(password) };
         saveUsers(loadUsers().map((u) => (u.id === upgraded.id ? upgraded : u)));

@@ -44,6 +44,21 @@ export function applyChanges(base: FinanceData, local: FinanceData, cloud: Finan
   };
 }
 
+/** Add what `now` does not have from a downloaded copy. Nothing in `now` changes. */
+export function addMissing(now: FinanceData, copy: FinanceData): FinanceData {
+  const add = <T extends { id: string }>(rows: T[], more: T[]): T[] => {
+    const ids = new Set(rows.map((row) => row.id));
+    return [...rows, ...more.filter((row) => !ids.has(row.id))];
+  };
+  return {
+    transactions: add(now.transactions, copy.transactions),
+    goal: now.goal ?? copy.goal,
+    budget: now.budget ?? copy.budget,
+    promises: add(now.promises, copy.promises),
+    targets: add(now.targets, copy.targets),
+  };
+}
+
 /** Add the entries of an email account to those of a Google account. */
 export function mergeFinanceData(cloud: FinanceData, local: FinanceData): FinanceData {
   const mergeById = <T extends { id: string }>(cloudRows: T[], localRows: T[]): T[] => {

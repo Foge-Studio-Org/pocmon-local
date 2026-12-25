@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+    ignore:
+      # Major versions change how the app works, so choose those by hand. Security fixes still come.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

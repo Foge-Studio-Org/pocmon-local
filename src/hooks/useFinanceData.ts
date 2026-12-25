@@ -13,7 +13,7 @@ import { OPENING_ID } from '../utils/badges';
 import { createId } from '../utils/id';
 import { buildDemoFinanceData } from '../data/demo';
 import { notify } from './useSystemNotifications';
-import { EMPTY_DATA, applyChanges, hasFinanceData, mergeFinanceData, same } from '../utils/merge';
+import { EMPTY_DATA, addMissing, applyChanges, hasFinanceData, mergeFinanceData, same } from '../utils/merge';
 import {
   clearAccountData,
   clearPendingGoogleImport,
@@ -62,6 +62,8 @@ export interface UseFinanceData {
   deletePromise: (id: string) => void;
   reset: () => void;
   loadSample: () => void;
+  /** Add what is missing here from a downloaded copy. Returns whether there was anything to add. */
+  restoreCopy: (copy: FinanceData) => boolean;
 }
 
 function draftToTransaction(draft: TransactionDraft, base?: Transaction): Transaction {
@@ -322,6 +324,16 @@ export function useFinanceData(user: UserAccount): UseFinanceData {
     commit(buildDemoFinanceData());
   }, [commit]);
 
+  const restoreCopy = useCallback(
+    (copy: FinanceData): boolean => {
+      const next = addMissing(dataRef.current, copy);
+      if (same(next, dataRef.current)) return false;
+      commit(next);
+      return true;
+    },
+    [commit],
+  );
+
   const finishSaving = useCallback(async (): Promise<void> => {
     if (!isGoogle || same(dataRef.current, cloudRef.current)) return;
     await Promise.race([sync(), new Promise((resolve) => setTimeout(resolve, 5000))]);
@@ -363,5 +375,6 @@ export function useFinanceData(user: UserAccount): UseFinanceData {
     deletePromise,
     reset,
     loadSample,
+    restoreCopy,
   };
 }
