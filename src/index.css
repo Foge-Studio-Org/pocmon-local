@@ -796,21 +796,6 @@ select {
   }
 }
 
-/* Money Coach: the questions stand beside the conversation. */
-@media (min-width: 1024px) {
-  .coach-panel {
-    display: grid;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 320px;
-    height: max(480px, calc(100dvh - 170px));
-  }
-  .coach-questions {
-    grid-area: 1 / 2 / 3 / 3;
-    min-height: 0;
-    border-top: 0;
-    border-left: 1px solid rgb(var(--outline-rgb));
-  }
-}
-
 @media (max-width: 360px) {
   .reserve-frame {
     --reserve-inline-gutter: 16px;

@@ -3,8 +3,8 @@ import { useLandingMotion } from '../hooks/useLandingMotion';
 import { Dither } from './ui/Dither';
 import { Icon } from './ui/Icon';
 
-/** Placeholder: the Play Store home page. Swap in the app's own listing once it is published. */
-const PLAY_STORE_URL = 'https://play.google.com/store';
+/** The app's Google Play listing. The button stays hidden until this is set. */
+const PLAY_STORE_URL = '';
 
 interface HomePageProps {
   /** Open the sign-in form, in the given mode. */
@@ -15,7 +15,8 @@ interface HomePageProps {
   onIphone: () => void;
 }
 
-function PlayStoreLink(): JSX.Element {
+function PlayStoreLink(): JSX.Element | null {
+  if (!PLAY_STORE_URL) return null;
   return (
     <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="landing-button landing-button-outline">
       <Icon name="phone" className="landing-icon" />
@@ -35,9 +36,9 @@ const STATEMENT = [
 
 const FEATURES = [
   {
-    icon: 'coach',
+    icon: 'bulb',
     title: 'Advice from your own entries',
-    text: 'Ask the Money Coach where the week went. It answers from what you logged, so you won’t hear about mortgages.',
+    text: 'Tap a question in Money Coach to see where the week went. It answers from what you logged, so you won’t hear about mortgages.',
   },
   {
     icon: 'calendar',

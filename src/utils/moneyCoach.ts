@@ -189,7 +189,7 @@ function describe(transaction: Transaction): string {
 }
 
 function answerNoData(): string {
-  return 'There are no entries to answer from yet. Add what you have received and spent, then ask again.';
+  return 'There are no entries to answer from yet. Add what you have received and spent, then come back.';
 }
 
 function monthPeriod(year: number, month: number, label: string): Period {
