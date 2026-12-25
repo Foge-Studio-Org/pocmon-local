@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
 import type { FinanceStats, SavingsTarget, Transaction } from '../types';
 import { answerLocalCoachQuestion, COACH_SUGGESTION_GROUPS } from '../utils/moneyCoach';
 import { Icon } from './ui/Icon';
@@ -19,12 +18,11 @@ interface ChatMessage {
 const WELCOME: ChatMessage = {
   id: 0,
   role: 'assistant',
-  text: 'Ask about your balance, spending for any period, categories, income, budget, savings targets or streaks. Type "help" to see everything. Answers are calculated from the entries you have added.',
+  text: 'Ask about your balance, spending for any period, categories, income, budget, savings targets or streaks. Tap a question below and the answer appears here. Answers are calculated from the entries you have added.',
 };
 
 export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): JSX.Element {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
-  const [question, setQuestion] = useState('');
   const [topic, setTopic] = useState(0);
   const nextId = useRef(1);
   const transcriptRef = useRef<HTMLOListElement>(null);
@@ -34,26 +32,11 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
     if (transcript) transcript.scrollTop = transcript.scrollHeight;
   }, [messages]);
 
-  const sendQuestion = (value: string): void => {
-    const text = value.trim();
-    if (!text) return;
+  const sendQuestion = (text: string): void => {
     const answer = answerLocalCoachQuestion(text, { transactions, stats, targets });
     const userMessage: ChatMessage = { id: nextId.current++, role: 'user', text };
     const assistantMessage: ChatMessage = { id: nextId.current++, role: 'assistant', text: answer };
     setMessages((current) => [...current, userMessage, assistantMessage]);
-    setQuestion('');
-  };
-
-  const handleSubmit = (event: FormEvent): void => {
-    event.preventDefault();
-    sendQuestion(question);
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      sendQuestion(question);
-    }
   };
 
   return (
@@ -126,7 +109,7 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-gutter-xs max-h-28 overflow-y-auto">
+        <div className="flex flex-wrap gap-gutter-xs max-h-48 overflow-y-auto">
           {COACH_SUGGESTION_GROUPS[topic].questions.map((suggestion) => (
             <button
               key={suggestion}
@@ -138,34 +121,6 @@ export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): J
             </button>
           ))}
         </div>
-
-        <form onSubmit={handleSubmit} className="flex items-end gap-gutter-sm">
-          <label className="sr-only" htmlFor="money-coach-question">
-            Ask Money Coach a question
-          </label>
-          <textarea
-            id="money-coach-question"
-            rows={2}
-            maxLength={400}
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Ask about your spending, budget or savings"
-            className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl px-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface outline-none focus:ring-2 focus:ring-light-primary"
-          />
-          <button
-            type="submit"
-            disabled={!question.trim()}
-            className="comic-btn comic-cta press w-12 h-12 shrink-0 disabled:opacity-50"
-            aria-label="Send question"
-            title="Send question"
-          >
-            <Icon name="send" className="text-title-md" />
-          </button>
-        </form>
-        <p className="font-body text-label-sm text-light-on-surface-variant">
-          Enter to send, Shift+Enter for a new line
-        </p>
       </div>
     </section>
   );
