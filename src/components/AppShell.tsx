@@ -180,6 +180,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
             theme={theme}
             onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             financeData={financeData}
+            onRestore={data.restoreCopy}
             onSignOut={async () => {
               await data.finishSaving();
               await auth.signOut();

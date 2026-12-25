@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import type { Badge, FinanceData, UserAccount } from '../../types';
 import { COUNTRY_NAMES, currencyForCountry } from '../../utils/currency';
 import type { UseAuth } from '../../hooks/useAuth';
@@ -10,6 +10,7 @@ import { Icon } from '../ui/Icon';
 import { Badges } from '../Badges';
 import { ageFromISO, currencySymbol, formatLongDate, formatMonthYear, parseISODate, todayISO } from '../../utils/format';
 import { downloadFile } from '../../utils/download';
+import { readCopy } from '../../utils/storage';
 import { firstNameOf } from '../../utils/greeting';
 
 interface ProfileViewProps {
@@ -17,6 +18,7 @@ interface ProfileViewProps {
   auth: UseAuth;
   badges: Badge[];
   financeData: FinanceData;
+  onRestore: (copy: FinanceData) => boolean;
   onSignOut: () => Promise<void>;
   onPrivacy: () => void;
   onTerms: () => void;
@@ -31,7 +33,7 @@ function accountKind(user: UserAccount): string {
   return 'This device only';
 }
 
-export function ProfileView({ user, auth, badges, financeData, onSignOut, onPrivacy, onTerms, theme, onToggleTheme }: ProfileViewProps): JSX.Element {
+export function ProfileView({ user, auth, badges, financeData, onRestore, onSignOut, onPrivacy, onTerms, theme, onToggleTheme }: ProfileViewProps): JSX.Element {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user.name);
   const [country, setCountry] = useState(user.country ?? '');
@@ -43,6 +45,7 @@ export function ProfileView({ user, auth, badges, financeData, onSignOut, onPriv
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [restoreNote, setRestoreNote] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Once a date of birth is recorded it can't be changed.
@@ -95,6 +98,18 @@ export function ProfileView({ user, auth, badges, financeData, onSignOut, onPriv
     // Undefined fields are left out of the file, so the password hash stays here.
     const contents = JSON.stringify({ profile: { ...user, passwordHash: undefined }, ...financeData }, null, 2);
     downloadFile(`pocmon-${todayISO()}.json`, contents, 'application/json');
+  };
+
+  const restoreData = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    const copy = readCopy(await file.text().catch(() => ''));
+    // Lets the same file be chosen again.
+    input.value = '';
+    if (!copy) setRestoreNote('That file has no Pocmon entries. Choose a file you saved with Download my data.');
+    else if (onRestore(copy)) setRestoreNote('Your copy was restored. Anything already here was kept as it was.');
+    else setRestoreNote('Everything in that copy is already here.');
   };
 
   const closeDelete = useCallback((): void => setConfirmingDelete(false), []);
@@ -323,7 +338,8 @@ export function ProfileView({ user, auth, badges, financeData, onSignOut, onPriv
 
       <SectionCard title="Your data" icon="shield">
         <p className="font-body text-body-md text-ink-secondary">
-          Download a copy of your profile, entries and plans, or delete your account.
+          Download a copy of your profile, entries and plans, and keep it somewhere safe. Restoring a copy
+          adds the entries and plans that are missing here.
         </p>
         <div className="flex flex-wrap gap-gutter-md">
           <button
@@ -334,6 +350,11 @@ export function ProfileView({ user, auth, badges, financeData, onSignOut, onPriv
             <Icon name="arrow_downward" className="text-title-md" />
             Download my data
           </button>
+          <label className="comic-btn press px-gutter-lg py-gutter-md text-label-lg min-h-[44px] cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2">
+            <Icon name="history" className="text-title-md" />
+            Restore a copy
+            <input type="file" accept=".json,application/json" onChange={(e) => void restoreData(e)} className="sr-only" />
+          </label>
           <button
             type="button"
             onClick={() => {
@@ -346,6 +367,9 @@ export function ProfileView({ user, auth, badges, financeData, onSignOut, onPriv
             Delete account
           </button>
         </div>
+        <p role="status" className="font-body text-body-sm text-ink-secondary">
+          {restoreNote}
+        </p>
       </SectionCard>
 
       {confirmingDelete && (

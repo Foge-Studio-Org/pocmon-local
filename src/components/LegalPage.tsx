@@ -158,7 +158,8 @@ function PrivacyBody(): JSX.Element {
           </li>
           <li>
             <b>Settings:</b> light or dark mode, whether you have answered the storage and
-            notification messages, and which badges you have been shown.
+            notification messages, which badges you have been shown, and how many wrong passwords were
+            typed in a row.
           </li>
         </ul>
         <p className={pClass}>
@@ -247,7 +248,7 @@ function PrivacyBody(): JSX.Element {
 
       <Section title="7. Your rights">
         <p className={pClass}>
-          You can see, change and delete your data in the app, and download a copy from Profile. Date of
+          You can see, change and delete your data in the app, and download or restore a copy from Profile. Date of
           birth cannot be edited once it is set, so email us if it is wrong on a Google account. Depending
           on where you live, you may also have the right to withdraw consent, or complain to your data
           protection authority.
