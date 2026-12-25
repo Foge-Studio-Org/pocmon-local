@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { useBackButton } from '../../utils/native';
 import { Icon } from './Icon';
 
 interface ModalProps {
@@ -10,6 +11,7 @@ interface ModalProps {
 
 /** Centred dialog on desktop, bottom sheet on mobile. */
 export function Modal({ title, onClose, children }: ModalProps): JSX.Element {
+  useBackButton(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose();

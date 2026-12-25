@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { UseAuth, AuthResult } from '../hooks/useAuth';
 import { COUNTRY_NAMES, currencyForCountry } from '../utils/currency';
+import { prepareGooglePopup } from '../utils/firebase';
 import { currencySymbol } from '../utils/format';
+import { HERE } from '../utils/native';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './ui/Icon';
 
@@ -31,6 +33,8 @@ export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(prepareGooglePopup, []);
 
   const finish = async (promise: Promise<AuthResult>): Promise<void> => {
     setBusy(true);
@@ -305,8 +309,8 @@ export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }
               </button>
             </p>
             <p>
-              Email accounts are stored only in this browser. The password does not stop other people who
-              use this browser from reading your entries. Google accounts sync across your devices.
+              Email accounts are stored only in this {HERE}. The password does not stop other people who
+              use this {HERE} from reading your entries. Google accounts sync across your devices.
             </p>
           </div>
         </div>

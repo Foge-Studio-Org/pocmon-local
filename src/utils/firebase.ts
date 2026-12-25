@@ -1,12 +1,21 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
   deleteUser,
-  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reauthenticateWithPopup,
+  signInWithCredential,
   signInWithPopup,
   signOut,
+  type Auth,
+  type OAuthCredential,
+  type PopupRedirectResolver,
   type User,
 } from 'firebase/auth';
 import {
@@ -20,6 +29,7 @@ import {
 import type { FinanceData, UserAccount } from '../types';
 import { toISODate } from './format';
 import { EMPTY_DATA, same } from './merge';
+import { PocmonNative, isNative } from './native';
 import { normalizeFinanceData } from './storage';
 
 const firebaseConfig = {
@@ -44,7 +54,12 @@ const app = firebaseConfigured
     : initializeApp(firebaseConfig)
   : null;
 
-export const firebaseAuth = app ? getAuth(app) : null;
+// Not getAuth(): on phones and in Safari it loads Google's sign-in code for every visitor.
+export const firebaseAuth = app
+  ? initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+    })
+  : null;
 const firestore = app ? getFirestore(app) : null;
 
 function requireFirestore() {
@@ -92,9 +107,37 @@ function googleProvider(): GoogleAuthProvider {
   return provider;
 }
 
+// The parts of Firebase's resolver that its public types leave out.
+const popup = new (browserPopupRedirectResolver as unknown as new () => {
+  _shouldInitProactively: boolean;
+  _initialize: (auth: Auth) => Promise<unknown>;
+})();
+// Firebase calls `new` on what it is given, so this makes it use the same `popup`.
+const popupResolver = function () {
+  return popup;
+} as unknown as PopupRedirectResolver;
+
+/**
+ * Call when a screen with a Google button opens. Phones and Safari block a popup that opens
+ * late, so there Google's code must be loaded before the tap. Elsewhere it loads on the click.
+ */
+export function prepareGooglePopup(): void {
+  // The Android app shows Android's own account list instead.
+  if (isNative) return;
+  // If this fails, for example offline, the click tries again.
+  if (firebaseAuth && popup._shouldInitProactively) popup._initialize(firebaseAuth).catch(() => undefined);
+}
+
+/** Google does not allow its popup inside an Android app, so Android asks for the account. */
+async function nativeGoogleCredential(): Promise<OAuthCredential> {
+  const { idToken } = await PocmonNative.googleIdToken({ clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID });
+  return GoogleAuthProvider.credential(idToken);
+}
+
 export async function signInWithGooglePopup(): Promise<User> {
   if (!firebaseAuth) throw new Error('Firebase is not configured.');
-  const result = await signInWithPopup(firebaseAuth, googleProvider());
+  if (isNative) return (await signInWithCredential(firebaseAuth, await nativeGoogleCredential())).user;
+  const result = await signInWithPopup(firebaseAuth, googleProvider(), popupResolver);
   return result.user;
 }
 
@@ -103,7 +146,8 @@ export async function deleteCloudData(): Promise<void> {
   const user = firebaseAuth?.currentUser;
   if (!user) throw new Error('Sign in again to delete your account.');
   // Firebase deletes an account only after a recent sign-in, so get that before removing any data.
-  await reauthenticateWithPopup(user, googleProvider());
+  if (isNative) await reauthenticateWithCredential(user, await nativeGoogleCredential());
+  else await reauthenticateWithPopup(user, googleProvider(), popupResolver);
   const batch = writeBatch(requireFirestore());
   batch.delete(financeDocument(user.uid));
   batch.delete(userDocument(user.uid));

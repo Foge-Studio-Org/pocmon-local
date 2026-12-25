@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pocmon</string>
+    <string name="title_activity_main">Pocmon</string>
+    <string name="package_name">com.fogestudio.pocmon</string>
+    <string name="custom_url_scheme">com.fogestudio.pocmon</string>
+</resources>

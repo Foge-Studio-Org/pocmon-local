@@ -8,6 +8,7 @@ import { currencyForCountry } from '../utils/currency';
 import { setActiveCurrency, formatINR } from '../utils/format';
 import { dayNote, firstNameOf, greeting } from '../utils/greeting';
 import { hasFinanceData } from '../utils/merge';
+import { leaveApp, matchSystemBars, useBackButton } from '../utils/native';
 import { loadSeenBadges, saveSeenBadges } from '../utils/storage';
 import { TransactionsView } from './views/TransactionsView';
 import { CalendarView } from './views/CalendarView';
@@ -90,6 +91,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    void matchSystemBars(theme === 'dark');
     try {
       localStorage.setItem('pocmon.theme', theme);
     } catch {
@@ -105,6 +107,9 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
     [stats.alerts],
   );
   const { permission, request } = useSystemNotifications(notifyAlerts, !data.loading);
+
+  // The welcome and the tour cover the app, so there Back leaves it too.
+  useBackButton(() => (active === 'overview' || isNew ? leaveApp() : setActive('overview')));
 
   // Keyboard shortcut: "N" jumps to the quick-add (Transactions) screen.
   useEffect(() => {

@@ -13,6 +13,7 @@ import { OPENING_ID } from '../utils/badges';
 import { createId } from '../utils/id';
 import { buildDemoFinanceData } from '../data/demo';
 import { notify } from './useSystemNotifications';
+import { HERE } from '../utils/native';
 import { EMPTY_DATA, addMissing, applyChanges, hasFinanceData, mergeFinanceData, same } from '../utils/merge';
 import {
   clearAccountData,
@@ -342,11 +343,11 @@ export function useFinanceData(user: UserAccount): UseFinanceData {
   let saveProblem: string | null = null;
   if (notUploaded) {
     saveProblem = notStored
-      ? 'Pocmon could not save your latest changes in your Google account or in this browser. Keep this page open and try again.'
-      : 'Pocmon could not sync with your Google account. Your newest entries may be missing here, and changes are saved only in this browser for now.';
+      ? `Pocmon could not save your latest changes in your Google account or in this ${HERE}. Keep this page open and try again.`
+      : `Pocmon could not sync with your Google account. Your newest entries may be missing here, and changes are saved only in this ${HERE} for now.`;
   } else if (notStored && !isGoogle) {
     saveProblem =
-      'This browser did not save your latest changes, because its storage is full or blocked. Download your data from Profile before you close this page.';
+      `This ${HERE} did not save your latest changes, because its storage is full or blocked. Download your data from Profile before you close this page.`;
   }
 
   return {

@@ -22,6 +22,7 @@ import { isValidEmail } from '../utils/validation';
 import { createId } from '../utils/id';
 import { todayISO } from '../utils/format';
 import { buildDemoFinanceData } from '../data/demo';
+import { HERE } from '../utils/native';
 import { closeNotifications } from './useSystemNotifications';
 import {
   deleteCloudData,
@@ -119,7 +120,7 @@ function findByEmail(email: string): UserAccount | undefined {
 
 /** Shown when the browser refuses to save, so nobody trusts an account that will be gone on reload. */
 const STORAGE_ERROR =
-  'This browser could not save it, because its storage is full or blocked. Allow this site to store data and try again.';
+  `This ${HERE} could not save it, because its storage is full or blocked. Make space or allow it to store data, and try again.`;
 
 function messageForError(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error.';

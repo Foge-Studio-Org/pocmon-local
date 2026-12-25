@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { Badge, FinanceData, UserAccount } from '../../types';
 import { COUNTRY_NAMES, currencyForCountry } from '../../utils/currency';
@@ -9,7 +9,9 @@ import { Coin } from '../ui/Coin';
 import { Icon } from '../ui/Icon';
 import { Badges } from '../Badges';
 import { ageFromISO, currencySymbol, formatLongDate, formatMonthYear, parseISODate, todayISO } from '../../utils/format';
+import { prepareGooglePopup } from '../../utils/firebase';
 import { downloadFile } from '../../utils/download';
+import { HERE } from '../../utils/native';
 import { readCopy } from '../../utils/storage';
 import { firstNameOf } from '../../utils/greeting';
 
@@ -47,6 +49,8 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
   const [signingOut, setSigningOut] = useState(false);
   const [restoreNote, setRestoreNote] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useEffect(prepareGooglePopup, []);
 
   // Once a date of birth is recorded it can't be changed.
   const dobLocked = Boolean(user.dob);
@@ -97,7 +101,9 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
   const downloadData = (): void => {
     // Undefined fields are left out of the file, so the password hash stays here.
     const contents = JSON.stringify({ profile: { ...user, passwordHash: undefined }, ...financeData }, null, 2);
-    downloadFile(`pocmon-${todayISO()}.json`, contents, 'application/json');
+    downloadFile(`pocmon-${todayISO()}.json`, contents, 'application/json').catch(() =>
+      setRestoreNote('Your data was not saved. Try again, or choose another folder.'),
+    );
   };
 
   const restoreData = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -303,8 +309,8 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
           <div className="flex flex-col items-start gap-gutter-md">
             <p className="font-body text-body-md text-ink-secondary">
               Connect a Google account to see your entries on your other devices. If that account
-              already has entries, you can choose which to keep. Your email account also stays in this
-              browser with a copy of the entries, until you sign in to it and delete it.
+              already has entries, you can choose which to keep. Your email account also stays in this{' '}
+              {HERE} with a copy of the entries, until you sign in to it and delete it.
             </p>
             {error && (
               <p role="alert" className="font-body text-body-sm text-ink-primary bg-mint-cream border-2 border-ink-primary rounded-md px-gutter-md py-gutter-sm">
@@ -376,8 +382,8 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
         <Modal title="Delete your account?" onClose={closeDelete}>
           <p className="font-body text-body-md text-ink-secondary">
             {user.authProvider === 'google'
-              ? 'This deletes the profile and entries of this Google account from the cloud and from this browser. If you connected it from an email account, that account keeps its own copy here until you sign in to it and delete it too. Google will ask you to choose your account first.'
-              : 'This deletes your profile and all of your entries from this browser. Other accounts here are not affected.'}{' '}
+              ? `This deletes the profile and entries of this Google account from the cloud and from this ${HERE}. If you connected it from an email account, that account keeps its own copy here until you sign in to it and delete it too. Google will ask you to choose your account first.`
+              : `This deletes your profile and all of your entries from this ${HERE}. Other accounts here are not affected.`}{' '}
             It cannot be undone.
           </p>
           {deleteError && (
