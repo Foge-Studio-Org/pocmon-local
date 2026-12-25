@@ -1,6 +1,6 @@
 # Publishing Pocmon on Google Play
 
-The answers below describe version 1.3. Update them, and the Privacy Policy, whenever the app starts to
+The answers below describe version 1.4. Update them, and the Privacy Policy, whenever the app starts to
 collect or send something new.
 
 ## Order of work
@@ -15,7 +15,12 @@ collect or send something new.
 5. Install from the testing track and check: Google sign-in, an entry that syncs to the website, download and
    restore, notifications, and deleting an account.
 6. Once the app is public, set `PLAY_STORE_URL` in `src/components/HomePage.tsx` to
-   `https://play.google.com/store/apps/details?id=com.fogestudio.pocmon`.
+   `https://play.google.com/store/apps/details?id=com.fogestudio.pocmon`. The website's Google Play button is
+   hidden until then.
+
+## Store listing
+
+The text, icon, feature graphic and screenshots are in [store-listing](store-listing/listing.md).
 
 ## Ads
 

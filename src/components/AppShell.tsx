@@ -112,7 +112,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
   useBackButton(() => (active === 'overview' || isNew ? leaveApp() : setActive('overview')));
 
   const keyboardOpen = useKeyboardOpen();
-  // Only on this screen: elsewhere it would sit near a form or a chat, where Google does not allow ads.
+  // Only on this screen: elsewhere it would sit near a form or buttons, where Google does not allow ads.
   useBanner(active === 'overview' && !isNew && !data.loading && !legalPage);
 
   // Keyboard shortcut: "N" jumps to the quick-add (Transactions) screen.
@@ -278,7 +278,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
                 </button>
               </li>
               <NavButton keyName="calendar" label="Calendar" active={active === 'calendar'} onClick={() => setActive('calendar')} icon="calendar" />
-              <NavButton keyName="coach" label="Money Coach" active={active === 'coach'} onClick={() => setActive('coach')} icon="coach" />
+              <NavButton keyName="coach" label="Money Coach" active={active === 'coach'} onClick={() => setActive('coach')} icon="bulb" />
               <NavButton keyName="profile" label="Profile" active={active === 'profile'} onClick={() => setActive('profile')} icon="person" wideOnly className="md:mt-auto" />
             </ul>
           </nav>
@@ -349,7 +349,7 @@ function NavButton({
   label: string;
   active: boolean;
   onClick: () => void;
-  icon: 'overview' | 'budget' | 'calendar' | 'coach' | 'receipt' | 'person';
+  icon: 'overview' | 'budget' | 'calendar' | 'bulb' | 'receipt' | 'person';
   /** Phones reach this screen another way, so their bar leaves it out. */
   wideOnly?: boolean;
   className?: string;

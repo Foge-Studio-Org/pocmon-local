@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FinanceStats, SavingsTarget, Transaction } from '../types';
 import { answerLocalCoachQuestion, COACH_SUGGESTION_GROUPS } from '../utils/moneyCoach';
 import { Icon } from './ui/Icon';
@@ -9,116 +9,76 @@ interface MoneyCoachProps {
   targets: SavingsTarget[];
 }
 
-interface ChatMessage {
-  id: number;
-  role: 'assistant' | 'user';
-  text: string;
+/** One line of an answer, with the label of a "Label: value" line in bold. */
+function answerLine(line: string, index: number, lines: string[]): JSX.Element {
+  const colon = lines.length > 1 ? line.indexOf(': ') : -1;
+  return (
+    <p key={index}>
+      {colon > 0 && <strong className="font-semibold">{line.slice(0, colon + 1)}</strong>}
+      {line.slice(colon + 1)}
+    </p>
+  );
 }
 
-const WELCOME: ChatMessage = {
-  id: 0,
-  role: 'assistant',
-  text: 'Ask about your balance, spending for any period, categories, income, budget, savings targets or streaks. Choose a question and the answer appears here. Answers are calculated from the entries you have added.',
-};
-
+/** Questions by topic. The answer opens under the question, one at a time. */
 export function MoneyCoach({ transactions, stats, targets }: MoneyCoachProps): JSX.Element {
-  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [topic, setTopic] = useState(0);
-  const nextId = useRef(1);
-  const transcriptRef = useRef<HTMLOListElement>(null);
+  const [open, setOpen] = useState<string | null>(COACH_SUGGESTION_GROUPS[0].questions[0]);
 
-  useEffect(() => {
-    const transcript = transcriptRef.current;
-    if (transcript) transcript.scrollTop = transcript.scrollHeight;
-  }, [messages]);
-
-  const sendQuestion = (text: string): void => {
-    const answer = answerLocalCoachQuestion(text, { transactions, stats, targets });
-    const userMessage: ChatMessage = { id: nextId.current++, role: 'user', text };
-    const assistantMessage: ChatMessage = { id: nextId.current++, role: 'assistant', text: answer };
-    setMessages((current) => [...current, userMessage, assistantMessage]);
+  const showTopic = (index: number): void => {
+    setTopic(index);
+    setOpen(COACH_SUGGESTION_GROUPS[index].questions[0]);
   };
 
   return (
-    <section className="comic-card coach-panel overflow-hidden flex flex-col min-h-[560px]" aria-label="Money Coach chat">
-      <header className="flex items-center gap-gutter-md border-b border-light-outline p-gutter-lg">
-        <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shrink-0">
-          <Icon name="coach" className="text-title-md" />
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-display text-title-md text-light-on-surface">Ask a question</h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant">
-            General guidance, not financial advice.
-          </p>
-        </div>
-      </header>
-
-      <ol
-        ref={transcriptRef}
-        role="log"
-        aria-live="polite"
-        aria-label="Conversation with Money Coach"
-        className="flex-1 min-h-[250px] max-h-[440px] lg:max-h-none lg:min-h-0 overflow-y-auto flex flex-col gap-gutter-lg p-gutter-lg"
-      >
-        {messages.map((message) => (
-          <li
-            key={message.id}
-            className={`flex items-start gap-gutter-sm ${
-              message.role === 'user' ? 'justify-end' : 'justify-start'
+    <div className="flex flex-col gap-gutter-md lg:flex-row lg:items-start lg:gap-gutter-lg">
+      <div role="group" aria-label="Topics" className="flex flex-wrap gap-gutter-sm lg:sticky lg:top-gutter-lg lg:w-48 lg:shrink-0 lg:flex-col">
+        {COACH_SUGGESTION_GROUPS.map((group, index) => (
+          <button
+            key={group.topic}
+            type="button"
+            aria-pressed={topic === index}
+            onClick={() => showTopic(index)}
+            className={`press min-h-[44px] rounded-md border px-gutter-md font-label text-label-md lg:text-left ${
+              topic === index
+                ? 'border-light-primary bg-light-primary text-light-on-primary'
+                : 'border-light-outline bg-light-surface text-light-on-surface hover:bg-light-surface-variant'
             }`}
           >
-            {message.role === 'assistant' && (
-              <span
-                aria-hidden="true"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-surface-variant text-light-primary shrink-0"
-              >
-                <Icon name="coach" className="text-body-md" />
-              </span>
-            )}
-            <p
-              className={`max-w-[88%] rounded-2xl px-gutter-lg py-gutter-md font-body text-body-md whitespace-pre-line ${
-                message.role === 'user'
-                  ? 'bg-light-primary text-light-on-primary rounded-br-sm'
-                  : 'bg-light-surface-container text-light-on-surface rounded-bl-sm'
-              }`}
-            >
-              {message.text}
-            </p>
-          </li>
+            {group.topic}
+          </button>
         ))}
-      </ol>
-
-      <div className="coach-questions border-t border-light-outline p-gutter-lg flex flex-col gap-gutter-md">
-        <div className="flex items-center gap-gutter-sm flex-wrap" role="group" aria-label="Suggested question topics">
-          {COACH_SUGGESTION_GROUPS.map((group, index) => (
-            <button
-              key={group.topic}
-              type="button"
-              aria-pressed={topic === index}
-              onClick={() => setTopic(index)}
-              className={`press rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ${
-                topic === index
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'text-light-on-surface-variant hover:bg-light-surface-variant'
-              }`}
-            >
-              {group.topic}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap lg:flex-col gap-gutter-xs lg:gap-gutter-sm max-h-48 lg:max-h-none overflow-y-auto">
-          {COACH_SUGGESTION_GROUPS[topic].questions.map((suggestion) => (
-            <button
-              key={suggestion}
-              type="button"
-              onClick={() => sendQuestion(suggestion)}
-              className="press rounded-md border border-light-outline bg-light-surface px-gutter-md py-gutter-xs font-label text-label-sm text-light-primary lg:text-left lg:py-gutter-sm hover:bg-light-surface-variant"
-            >
-              {suggestion}
-            </button>
-          ))}
-        </div>
       </div>
-    </section>
+
+      <div className="min-w-0 flex-1 flex flex-col gap-gutter-md">
+        <ul aria-label={`${COACH_SUGGESTION_GROUPS[topic].topic} questions`} className="comic-card overflow-hidden divide-y divide-light-outline">
+          {COACH_SUGGESTION_GROUPS[topic].questions.map((question, index) => {
+            const isOpen = open === question;
+            return (
+              <li key={question}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={isOpen ? `coach-answer-${index}` : undefined}
+                  onClick={() => setOpen(isOpen ? null : question)}
+                  className={`flex w-full min-h-[56px] items-center justify-between gap-gutter-md px-5 py-gutter-md sm:px-gutter-lg text-left font-label text-label-lg hover:bg-light-surface-variant ${
+                    isOpen ? 'text-light-primary' : 'text-light-on-surface'
+                  }`}
+                >
+                  {question}
+                  <Icon name="chevron_right" className={`shrink-0 text-title-md transition-transform ${isOpen ? '-rotate-90' : 'rotate-90'}`} />
+                </button>
+                {isOpen && (
+                  <div id={`coach-answer-${index}`} className="flex flex-col gap-gutter-sm px-5 pb-gutter-lg sm:px-gutter-lg max-w-[68ch] font-body text-body-lg text-light-on-surface">
+                    {answerLocalCoachQuestion(question, { transactions, stats, targets }).split('\n').map(answerLine)}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="font-body text-body-sm text-light-on-surface-variant">General guidance, not financial advice.</p>
+      </div>
+    </div>
   );
 }

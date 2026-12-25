@@ -52,7 +52,7 @@ const STEPS: TourStep[] = [
     tab: 'coach',
     target: 'coach',
     title: 'Money Coach',
-    body: 'Ask about your spending, budget or savings. Answers come from your own entries.',
+    body: 'Tap a question about your spending, budget or savings. Answers come from your own entries.',
   },
   {
     tab: 'profile',
