@@ -33,7 +33,7 @@ replace them, so it earns nothing yet. Never tap real ads yourself: Google close
 3. In AdMob, open **Blocking controls** and block sensitive categories such as loans, get-rich-quick,
    gambling, dating and cryptocurrency.
 4. Save the line that AdMob gives you as `public/app-ads.txt`, and publish the website. The store listing's
-   developer website must be the same address, `https://pocmon-app.vercel.app`.
+   developer website must be the same address, `https://pocmon.pocmon-local.workers.dev`.
 5. Raise the version, build and upload. Once the app is public, link it to its Play listing in AdMob and wait
    for Google's review. Ads are limited until then.
 
@@ -45,8 +45,8 @@ Back up `android/release.jks` and `android/keystore.properties` somewhere off th
 
 | Field | Address |
 |---|---|
-| Privacy policy | `https://pocmon-app.vercel.app/privacy` |
-| Account deletion | `https://pocmon-app.vercel.app/delete-account` |
+| Privacy policy | `https://pocmon.pocmon-local.workers.dev/privacy` |
+| Account deletion | `https://pocmon.pocmon-local.workers.dev/delete-account` |
 
 ## App access
 

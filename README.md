@@ -42,12 +42,20 @@ Google sign-in requires a Firebase project:
    no App Check code, so cloud sync would stop working for everyone.
 5. Restart the dev server.
 6. If the auth domain is not `pocmon-3137f.firebaseapp.com`, change it in the
-   `Content-Security-Policy` in `public/_headers` too, or Google sign-in is blocked.
+   `Content-Security-Policy` in `public/_headers` and `vercel.json` too, or Google sign-in is blocked.
 
 Local accounts remain local. When a local user connects Google from Profile,
 their data is imported automatically if the Firebase account has no data. If it
 already has data, Pocmon asks whether to merge the local data or keep the cloud
 data. Existing Supabase cloud records are not migrated automatically.
+
+## Hosting
+
+- **Cloudflare** is the main site: https://pocmon.pocmon-local.workers.dev. Settings are in `wrangler.jsonc`,
+  `public/_headers` and `public/_redirects`. Workers Builds publishes `main`, with build command
+  `npm test && npm run build` and deploy command `npx wrangler deploy`.
+- **Vercel** is for testing: it builds every branch, and https://pocmon-app.vercel.app follows `main`.
+  Its settings are in `vercel.json`. Change the security headers in both `public/_headers` and `vercel.json`.
 
 ## Where data lives
 
