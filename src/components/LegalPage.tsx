@@ -52,7 +52,7 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
 const PUBLIC_PAGES = { privacy: 'Privacy Policy', terms: 'Terms & Conditions', 'delete-account': 'Delete your account' };
 type PublicKind = keyof typeof PUBLIC_PAGES;
 
-/** The page that has its own web address at `path`. vercel.json lists the same addresses. */
+/** The page that has its own web address at `path`. public/_redirects lists the same addresses. */
 export function publicPageAt(path: string): PublicKind | null {
   const name = path.replace(/^\/|\/$/g, '');
   return Object.hasOwn(PUBLIC_PAGES, name) ? (name as PublicKind) : null;
@@ -507,7 +507,7 @@ function PrivacyBody(): JSX.Element {
               "To show ads that are not personalised, count them and prevent ad fraud",
             ],
             [
-              "Vercel (website hosting)",
+              "Cloudflare (website hosting)",
               "IP address, browser type and request details of every visitor to the website",
               "To deliver the website",
             ],
@@ -544,7 +544,7 @@ function PrivacyBody(): JSX.Element {
         </p>
         <p className={pClass}>
           The Android app does not load these components. Its screens come from files inside the
-          app, so opening it does not contact Vercel. It shows Android’s Google
+          app, so opening it does not contact Cloudflare. It shows Android’s Google
           account list only when you choose a Google option. If you install the app from Google
           Play, Google also handles data about that download under its own Privacy Policy.
         </p>
@@ -698,7 +698,7 @@ function PrivacyBody(): JSX.Element {
             ],
             [
               "Hosting connection logs",
-              "As set by Vercel and our plan with it",
+              "As set by Cloudflare and our plan with it",
             ],
             [
               "Emails to us",

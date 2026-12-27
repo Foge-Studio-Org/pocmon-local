@@ -42,7 +42,7 @@ Google sign-in requires a Firebase project:
    no App Check code, so cloud sync would stop working for everyone.
 5. Restart the dev server.
 6. If the auth domain is not `pocmon-3137f.firebaseapp.com`, change it in the
-   `Content-Security-Policy` in `vercel.json` too, or Google sign-in is blocked.
+   `Content-Security-Policy` in `public/_headers` too, or Google sign-in is blocked.
 
 Local accounts remain local. When a local user connects Google from Profile,
 their data is imported automatically if the Firebase account has no data. If it
