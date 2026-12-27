@@ -1,14 +1,15 @@
 # Publishing Pocmon on Google Play
 
-The answers below describe version 1.4. Update them, and the Privacy Policy, whenever the app starts to
+The answers below describe version 1.5. Update them, and the Privacy Policy, whenever the app starts to
 collect or send something new.
 
 ## Order of work
 
 1. Open a Play Console account. A personal account made after 13 November 2023 needs a closed test with at
-   least 12 testers opted in for 14 days in a row. An organisation account needs a D-U-N-S number.
+   least 12 testers opted in for 14 days in a row: [CLOSED-TESTING.md](CLOSED-TESTING.md) has the plan. An organisation account needs a D-U-N-S number.
 2. Put the website live first, because Google opens the links below.
 3. Upload `android/app/build/outputs/bundle/release/app-release.aab` to a testing track.
+   Version 1.5 shows only test ads, which is right for testing. Production needs a build with your own ad IDs.
 4. In Play Console, copy the SHA-1 of the **app signing key** (under App signing) into Firebase, Project
    settings, the Android app. Keep the SHA-1 that is already there. **Until this is done, Google sign-in
    fails for everyone who installs from Play.**
@@ -40,6 +41,21 @@ replace them, so it earns nothing yet. Never tap real ads yourself: Google close
 Keep `AgeRestrictedTreatment.CHILD` in `PocmonPlugin.java` for as long as under-18s can use the app.
 
 Back up `android/release.jks` and `android/keystore.properties` somewhere off the computer that builds the app.
+
+## Permissions
+
+What version 1.5 ends up with. Pocmon itself asks only for the internet; the rest come from its libraries.
+
+| Permission | Why it is there |
+|---|---|
+| Internet, network state | Google sign-in, cloud sync and ads |
+| Notifications | Budget and savings alerts. The person is asked first |
+| Run at startup, keep awake | The notifications library and Android's background work library |
+| Foreground service | Android's background work library, which the ads software needs |
+| Biometric, fingerprint | Google sign-in's library. Pocmon does not read fingerprints |
+
+The advertising ID, ad tracking and exact alarm permissions are removed. There is no location, contacts, camera,
+microphone, storage or SMS permission.
 
 ## Links
 
