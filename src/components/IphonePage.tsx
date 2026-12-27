@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { PageShell } from './LegalPage';
 import { Icon } from './ui/Icon';
 
-const ADDRESS = 'pocmon-app.vercel.app';
+const ADDRESS = 'pocmon.pocmon-local.workers.dev';
 
 const STEPS: { icon: string; title: string; text: ReactNode }[] = [
   {

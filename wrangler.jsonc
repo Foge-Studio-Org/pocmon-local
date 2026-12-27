@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "pocmon",
+  "compatibility_date": "2026-12-27",
+  // Files only, no server code. public/_headers sets the security headers, and
+  // public/_redirects lists the pages that have their own address.
+  "assets": { "directory": "./dist" }
+}

@@ -55,4 +55,4 @@ The screenshots show made-up sample entries. Take them again when a screen in th
 - App or game: **App**
 - Category: **Finance**
 - Email: `fogestudio.in@gmail.com`
-- Website: `https://pocmon-app.vercel.app`
+- Website: `https://pocmon.pocmon-local.workers.dev`
