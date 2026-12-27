@@ -249,8 +249,7 @@ export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }
                     onChange={(e) => setAgreed(e.target.checked)}
                     className="mt-px w-5 h-5 shrink-0 accent-light-primary"
                   />
-                  I am 13 or older, and I agree to the Terms & Conditions and Privacy Policy. If I am under
-                  18, my parent or guardian has read them and agrees too.
+                  I agree to the Terms & Conditions and Privacy Policy. If I am under 18, my parent or guardian has read them and agrees too.
                 </label>
               </>
             )}
@@ -315,7 +314,7 @@ export function AuthPage({ auth, onDone, onCancel, onLegal, initialMode = 'in' }
             {mode === 'in' && (
               <p>
                 New to Pocmon? Continuing with Google creates an account and means that you agree to the
-                pages below. You must be 13 or older. If you are under 18, ask your parent or guardian first.
+                pages below. If you are under 18, ask your parent or guardian first.
               </p>
             )}
             <p>

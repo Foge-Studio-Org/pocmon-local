@@ -11,7 +11,7 @@ export interface UserAccount {
   passwordHash?: string;
   /** Optional country (collected at sign-up). */
   country?: string;
-  /** Optional date of birth, ISO YYYY-MM-DD (added in Profile). */
+  /** Date of birth, ISO YYYY-MM-DD. Asked before first use; older accounts may have none yet. */
   dob?: string;
   /** Day the account was made, ISO YYYY-MM-DD. Older email accounts have none. */
   joined?: string;

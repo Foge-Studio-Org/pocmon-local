@@ -336,8 +336,8 @@ function PrivacyBody(): JSX.Element {
             ],
             [
               "Date of birth",
-              "Optional. Kept in your browser.",
-              "Optional. Stored in the cloud.",
+              "Kept in your browser.",
+              "Stored in the cloud.",
             ],
             [
               "Entries and plans",
@@ -435,6 +435,11 @@ function PrivacyBody(): JSX.Element {
               "Performing our agreement with you",
             ],
             [
+              "Check that you are old enough to use Pocmon",
+              "Date of birth",
+              "Our legitimate interest in keeping Pocmon to the ages it is made for",
+            ],
+            [
               "Show your age on your Profile and a birthday greeting",
               "Date of birth",
               "Your consent",
@@ -467,9 +472,10 @@ function PrivacyBody(): JSX.Element {
           ]}
         />
         <p className={pClass}>
-          Date of birth is optional, and Pocmon works without it. If you add one, it must show that you are 13
-          or older. Without a name
-          and email address we cannot open an account. We will ask you, or tell you, before using
+          We ask for your date of birth before you first use Pocmon. If it shows that you are under 13, you cannot
+          use Pocmon: we sign you out, delete the account if it has no entries, and keep a note on your device for
+          one day so that the question cannot simply be answered again. The note does not hold your date of birth.
+          Without a name, email address and date of birth we cannot open an account. We will ask you, or tell you, before using
           personal data for a new purpose that is not compatible with these.
         </p>
       </Section>
@@ -605,6 +611,11 @@ function PrivacyBody(): JSX.Element {
               "Count of wrong passwords in a row, and when you can try again",
               "Email",
               "Until the next correct sign-in to that account, or until you delete it",
+            ],
+            [
+              "A note that someone was refused for their age",
+              "Both",
+              "One day. It is then ignored, and replaced if it happens again",
             ],
             [
               "Entries and plans",
@@ -820,7 +831,7 @@ function PrivacyBody(): JSX.Element {
               "Edit your entries, plans and details in the app.",
             ],
             [
-              "Correct or remove a date of birth",
+              "Correct a date of birth",
               "It is locked once saved. For a Google account, email us. For an email account, we do not hold it, so you would need to delete the account and make a new one.",
             ],
             [
@@ -892,7 +903,7 @@ function PrivacyBody(): JSX.Element {
             in the browser (sections 6 to 8);
           </li>
           <li>
-            that date of birth is optional; and
+            that we ask for a date of birth, to check that the person is 13 or older; and
           </li>
           <li>
             how to withdraw consent and delete the data (section 14.4).
@@ -905,8 +916,8 @@ function PrivacyBody(): JSX.Element {
         </p>
         <h3 className="font-display text-title-md mt-gutter-sm">14.2 How consent is verified</h3>
         <p className={pClass}>
-          <b>At sign-up.</b> We rely on the confirmation described above. We do not currently check
-          the age of the person signing up, or the identity of the parent.
+          <b>At sign-up.</b> We rely on the confirmation described above, and on the date of birth that the
+          person gives. We do not currently check either of them, or the identity of the parent, in another way.
         </p>
         <p className={pClass}>
           <b>When a parent contacts us, or we have reason to doubt that consent was given.</b> For a
@@ -1046,7 +1057,7 @@ function TermsBody({ onNavigate }: { onNavigate: (page: LegalKind) => void }): J
       </Section>
       <Section title="2. Who can use Pocmon">
         <p className={pClass}>
-          <b>You must be 13 or older.</b> If you are under 18, your parent or guardian must read these terms and
+          <b>You must be 13 or older.</b> We ask for your date of birth before you start. If you are under 18, your parent or guardian must read these terms and
           the {privacyPolicy}, and agree to both for you, before you use Pocmon. They can email us at any time
           to withdraw.
         </p>

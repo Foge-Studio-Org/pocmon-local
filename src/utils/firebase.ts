@@ -19,6 +19,7 @@ import {
   type User,
 } from 'firebase/auth';
 import {
+  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -159,6 +160,14 @@ export async function deleteCloudData(): Promise<void> {
 /** Delete the sign-in record. Call this after `deleteCloudData`. */
 export async function deleteSignInRecord(): Promise<void> {
   if (firebaseAuth?.currentUser) await deleteUser(firebaseAuth.currentUser);
+}
+
+/** Remove the signed-in account if it has no entries. */
+export async function deleteEmptyAccount(): Promise<void> {
+  const user = firebaseAuth?.currentUser;
+  if (!user || (await getDoc(financeDocument(user.uid))).exists()) return;
+  await deleteDoc(userDocument(user.uid));
+  await deleteUser(user);
 }
 
 export async function signOutFromFirebase(): Promise<void> {
