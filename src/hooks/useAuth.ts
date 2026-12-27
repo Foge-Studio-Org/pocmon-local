@@ -15,10 +15,13 @@ import {
   watchSession,
   loadAttempts,
   saveAttempts,
+  loadAgeRefused,
+  loadFinanceData,
+  saveAgeRefused,
 } from '../utils/storage';
 import { hashPassword, isLegacyHash, verifyPassword, wrapLegacyHash } from '../utils/hash';
 import { afterWrongPassword, minutesToWait } from '../utils/attempts';
-import { birthDateProblem, signUpProblem } from '../utils/validation';
+import { birthDateProblem, isTooYoung, signUpProblem } from '../utils/validation';
 import { createId } from '../utils/id';
 import { todayISO } from '../utils/format';
 import { buildDemoFinanceData } from '../data/demo';
@@ -26,6 +29,7 @@ import { HERE } from '../utils/native';
 import { closeNotifications } from './useSystemNotifications';
 import {
   deleteCloudData,
+  deleteEmptyAccount,
   deleteSignInRecord,
   firebaseAuth,
   firebaseConfigured,
@@ -73,6 +77,12 @@ export interface UseAuth {
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<AuthResult>;
   finishOnboarding: () => Promise<void>;
+  /** The signed-in account still has to give a date of birth. */
+  needsAge: boolean;
+  /** Someone was just refused for their age. */
+  ageRefused: boolean;
+  refuseAge: () => Promise<void>;
+  closeAgeRefused: () => void;
 }
 
 /** Add a made-up test account with sample entries. Development server only. */
@@ -88,6 +98,7 @@ async function ensureTestAccount(): Promise<void> {
     email,
     passwordHash,
     country: 'India',
+    dob: '2008-01-15',
     authProvider: 'local',
     isDemo: false,
     onboarded: true,
@@ -135,6 +146,7 @@ export function useAuth(): UseAuth {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [ready, setReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [ageRefused, setAgeRefused] = useState(false);
   // Google account whose profile could not be read, so it must not be written back incomplete.
   const unreadProfileRef = useRef<string | null>(null);
 
@@ -384,6 +396,32 @@ export function useAuth(): UseAuth {
     return { ok: true };
   }, [currentUser]);
 
+  /** Sign out, and remove the account if it has no entries. One with entries is kept, in case of a mistake. */
+  const refuseAge = useCallback(async (): Promise<void> => {
+    if (!currentUser) return;
+    if (!loadAgeRefused()) saveAgeRefused();
+    setAgeRefused(true);
+    if (currentUser.authProvider === 'google') {
+      await deleteEmptyAccount().catch(() => undefined);
+      await signOutFromFirebase().catch(() => undefined);
+      clearPendingGoogleImport();
+      clearGoogleCopies();
+    } else if (loadFinanceData(currentUser.id).transactions.length === 0) {
+      saveUsers(loadUsers().filter((u) => u.id !== currentUser.id));
+      clearAccountData(currentUser.id);
+    }
+    saveSession(null);
+    setCurrentUser(null);
+  }, [currentUser]);
+
+  const closeAgeRefused = useCallback(() => setAgeRefused(false), []);
+
+  // A profile that could not be read, most likely offline, is asked about next time.
+  const needsAge =
+    currentUser !== null &&
+    unreadProfileRef.current !== currentUser.id &&
+    (!currentUser.dob || isTooYoung(currentUser.dob));
+
   return useMemo(
     () => ({
       currentUser,
@@ -397,7 +435,11 @@ export function useAuth(): UseAuth {
       signOut,
       deleteAccount,
       finishOnboarding,
+      needsAge,
+      ageRefused,
+      refuseAge,
+      closeAgeRefused,
     }),
-    [currentUser, ready, authError, signUp, signIn, signInWithGoogle, updateProfile, signOut, deleteAccount, finishOnboarding],
+    [currentUser, ready, authError, signUp, signIn, signInWithGoogle, updateProfile, signOut, deleteAccount, finishOnboarding, needsAge, ageRefused, refuseAge, closeAgeRefused],
   );
 }

@@ -1,6 +1,6 @@
 # Publishing Pocmon on Google Play
 
-The answers below describe version 1.5. Update them, and the Privacy Policy, whenever the app starts to
+The answers below describe version 1.6. Update them, and the Privacy Policy, whenever the app starts to
 collect or send something new.
 
 ## Order of work
@@ -9,7 +9,7 @@ collect or send something new.
    least 12 testers opted in for 14 days in a row: [CLOSED-TESTING.md](CLOSED-TESTING.md) has the plan. An organisation account needs a D-U-N-S number.
 2. Put the website live first, because Google opens the links below.
 3. Upload `android/app/build/outputs/bundle/release/app-release.aab` to a testing track.
-   Version 1.5 shows only test ads, which is right for testing. Production needs a build with your own ad IDs.
+   Version 1.6 shows only test ads, which is right for testing. Production needs a build with your own ad IDs.
 4. In Play Console, copy the SHA-1 of the **app signing key** (under App signing) into Firebase, Project
    settings, the Android app. Keep the SHA-1 that is already there. **Until this is done, Google sign-in
    fails for everyone who installs from Play.**
@@ -44,7 +44,7 @@ Back up `android/release.jks` and `android/keystore.properties` somewhere off th
 
 ## Permissions
 
-What version 1.5 ends up with. Pocmon itself asks only for the internet; the rest come from its libraries.
+What version 1.6 ends up with. Pocmon itself asks only for the internet; the rest come from its libraries.
 
 | Permission | Why it is there |
 |---|---|
@@ -70,7 +70,7 @@ Choose that some features need sign-in, and give these instructions. A ready-mad
 because an email account exists only on the phone that made it.
 
 > No login is needed from us. On the first screen, choose Sign up and enter any name, email address, password
-> of 8 or more characters and country, then tick the box and choose Create account. The account is kept on the
+> of 8 or more characters and country, then tick the box and choose Create account. Then enter any adult date of birth and confirm it. The account is kept on the
 > device and opens every feature. "Continue with Google" is optional and adds cloud sync.
 
 ## Data safety
@@ -91,7 +91,7 @@ can choose not to use, and the ads, which everyone gets.
 | Name | From Google, editable in Profile | App functionality, Account management |
 | Email address | From Google | App functionality, Account management |
 | User IDs | Firebase account ID | App functionality, Account management |
-| Other info | Date of birth and country, typed in Profile | App functionality |
+| Other info | Date of birth, asked before first use, and country | App functionality |
 | Other financial info | Money received and spent, budget, targets and limits | App functionality |
 | Other user-generated content | Notes on entries and names of targets | App functionality |
 
@@ -130,9 +130,9 @@ investments, loans or products. Describe it in the listing as spending tips, not
 ## Target audience
 
 Choose **13-15, 16-17, and 18 and over**. Google may treat the first two groups as children in some countries,
-so its Families policy applies. Pocmon has no neutral age screen. It treats everyone as a child for ads instead,
-which is stricter, but Google's pages do not say outright that this replaces the screen. If the review asks for
-one, add a date of birth question that does not hint at the age needed.
+so its Families policy applies. Pocmon asks everyone for a date of birth before first use, and refuses under-13s.
+Google wants that question to be neutral: do not preset a date, or say on the sign-up screens which age is needed.
+Everyone is still treated as a child for ads, which is stricter than Google asks.
 
 **Before May 2027:** India's data protection law starts to require verified consent from a parent before the data
 of anyone under 18 is processed. The tick box at sign-up will not be enough. Get legal advice before then. The

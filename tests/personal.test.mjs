@@ -11,7 +11,7 @@ const { dayNote, greeting } = await import('../src/utils/greeting.ts');
 const { buildBadges, withoutOpening } = await import('../src/utils/badges.ts');
 const { buildSmartAlerts } = await import('../src/utils/alerts.ts');
 const { computeTargetPlans, isOverdrawn } = await import('../src/utils/stats.ts');
-const { birthDateProblem, signUpProblem } = await import('../src/utils/validation.ts');
+const { birthDateProblem, isTooYoung, signUpProblem } = await import('../src/utils/validation.ts');
 
 const at = (iso) => new Date(iso);
 
@@ -35,6 +35,10 @@ test('a date of birth must be real and make the person 13 or older', () => {
   assert.match(birthDateProblem(bornYearsAgo(13, 1)), /13 or older/);
   assert.match(birthDateProblem(bornYearsAgo(-1)), /valid/);
   assert.match(birthDateProblem('2010-02-30'), /valid/);
+  assert.match(birthDateProblem('0008-02-03'), /valid/);
+  assert.equal(isTooYoung(bornYearsAgo(13, 1)), true);
+  assert.equal(isTooYoung(bornYearsAgo(13, -1)), false);
+  assert.equal(isTooYoung(''), false);
 });
 
 test('the daily note never promises more than the budget has left', () => {

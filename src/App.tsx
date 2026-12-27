@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from './hooks/useAuth';
 import { Landing } from './components/Landing';
+import { AgeCheck, AgeRefused } from './components/AgeCheck';
 import { AppShell } from './components/AppShell';
 import { CookieConsent } from './components/CookieConsent';
 import { LoadingScreen } from './components/LoadingScreen';
@@ -37,6 +38,8 @@ export default function App(): JSX.Element {
 
   const user = auth.currentUser;
 
+  if (auth.ageRefused) return <AgeRefused onClose={auth.closeAgeRefused} />;
+
   // The home page shows when no profile is active — on first open, or after
   // logging out. Its buttons open the sign-in form; signing in or picking a
   // profile sets the user and swaps in the app shell automatically.
@@ -48,6 +51,8 @@ export default function App(): JSX.Element {
       </>
     );
   }
+
+  if (auth.needsAge) return <AgeCheck key={user.id} auth={auth} />;
 
   // A new account sees the welcome over its real (empty) app until they finish it,
   // which flips the onboarded flag.

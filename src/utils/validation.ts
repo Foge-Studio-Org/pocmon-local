@@ -22,8 +22,13 @@ const MIN_AGE = 13;
 /** Why a date of birth cannot be saved, or null. */
 export function birthDateProblem(iso: string): string | null {
   const age = ageFromISO(iso);
-  if (age === null) return 'Enter a valid date of birth.';
+  if (age === null || age > 120) return 'Enter a valid date of birth.';
   return age < MIN_AGE ? `You must be ${MIN_AGE} or older to use Pocmon. Check the date of birth.` : null;
+}
+
+export function isTooYoung(iso: string): boolean {
+  const age = ageFromISO(iso);
+  return age !== null && age < MIN_AGE;
 }
 
 /** Larger amounts would overflow the totals or lose their last digits. */

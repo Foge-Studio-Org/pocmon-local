@@ -10,6 +10,7 @@ const DATA_PREFIX = 'moneywise.data.';
 const UNSYNCED_PREFIX = 'moneywise.unsynced.';
 const BADGES_PREFIX = 'moneywise.badges.';
 const ATTEMPTS_KEY = 'moneywise.attempts';
+const AGE_REFUSED_KEY = 'moneywise.age-refused';
 const PENDING_GOOGLE_IMPORT_KEY = 'moneywise.pending-google-import';
 
 function read<T>(key: string, fallback: T): T {
@@ -91,6 +92,16 @@ export function loadAttempts(userId: string): Attempts {
 export function saveAttempts(userId: string, attempts: Attempts | null): void {
   const { [userId]: _old, ...others } = allAttempts();
   write(ATTEMPTS_KEY, attempts ? { ...others, [userId]: attempts } : others);
+}
+
+/** Whether someone was refused for their age here in the last day. */
+export function loadAgeRefused(): boolean {
+  return Date.now() < read<number>(AGE_REFUSED_KEY, 0);
+}
+
+// shortcut: kept on this device, so clearing the app's data removes it. Age needs an outside check to be certain.
+export function saveAgeRefused(): void {
+  write(AGE_REFUSED_KEY, Date.now() + 24 * 60 * 60 * 1000);
 }
 
 /** Run `onChange` when another tab signs in or out. */
