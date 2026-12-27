@@ -75,7 +75,6 @@ can choose not to use, and the ads, which everyone gets.
 | Name | From Google, editable in Profile | App functionality, Account management |
 | Email address | From Google | App functionality, Account management |
 | User IDs | Firebase account ID | App functionality, Account management |
-| Phone number | Typed in Profile | App functionality |
 | Other info | Date of birth and country, typed in Profile | App functionality |
 | Other financial info | Money received and spent, budget, targets and limits | App functionality |
 | Other user-generated content | Notes on entries and names of targets | App functionality |

@@ -29,7 +29,7 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
           {isPrivacy ? 'Privacy Policy' : 'Terms & Conditions'}
         </h1>
         <p className="font-body text-body-sm text-ink-secondary mt-gutter-sm">
-          Last updated: 25 December 2026
+          Last updated: 27 December 2026
         </p>
       </div>
 
@@ -117,7 +117,7 @@ function DeleteAccountPage({ onBack }: { onBack: () => void }): JSX.Element {
 
       <Section title="What is deleted">
         <ul className={ulClass}>
-          <li>Your name, email address, country, date of birth and phone number</li>
+          <li>Your name, email address, country and date of birth</li>
           <li>Your entries, notes, budget, savings targets and daily limits</li>
           <li>Your sign-in record, or the password hash of an email account</li>
         </ul>
@@ -253,8 +253,8 @@ function PrivacyBody(): JSX.Element {
 
       <Section title="2. Who we are and what this policy covers">
         <p className={pClass}>
-          Pocmon is made and operated by <b>Foge Studio</b>, No 7, Kurinji Street, Annamalai Nagar,
-          Trichy - 620018, India (“Foge Studio”, “we”, “us”). We decide why and how the personal
+          Pocmon is made and operated by <b>G Kokila</b>, sole proprietor, trading as <b>Foge Studio</b>,
+          No 7, Kurinji Street, Annamalai Nagar, Trichy - 620018, India (“Foge Studio”, “we”, “us”). We decide why and how the personal
           data described here is processed, except where this policy says that data stays only on
           your device or that another company is responsible for it.
         </p>
@@ -336,11 +336,6 @@ function PrivacyBody(): JSX.Element {
             ],
             [
               "Date of birth",
-              "Optional. Kept in your browser.",
-              "Optional. Stored in the cloud.",
-            ],
-            [
-              "Phone number",
               "Optional. Kept in your browser.",
               "Optional. Stored in the cloud.",
             ],
@@ -445,11 +440,6 @@ function PrivacyBody(): JSX.Element {
               "Your consent",
             ],
             [
-              "Show your phone number on your Profile",
-              "Phone number",
-              "Your consent",
-            ],
-            [
               "Show notifications on your device",
               "Notification permission, alerts worked out in your browser",
               "Your consent",
@@ -477,7 +467,8 @@ function PrivacyBody(): JSX.Element {
           ]}
         />
         <p className={pClass}>
-          Phone number and date of birth are optional, and Pocmon works without them. Without a name
+          Date of birth is optional, and Pocmon works without it. If you add one, it must show that you are 13
+          or older. Without a name
           and email address we cannot open an account. We will ask you, or tell you, before using
           personal data for a new purpose that is not compatible with these.
         </p>
@@ -516,7 +507,7 @@ function PrivacyBody(): JSX.Element {
               "To show ads that are not personalised, count them and prevent ad fraud",
             ],
             [
-              "Our hosting provider",
+              "Vercel (website hosting)",
               "IP address, browser type and request details of every visitor to the website",
               "To deliver the website",
             ],
@@ -553,7 +544,7 @@ function PrivacyBody(): JSX.Element {
         </p>
         <p className={pClass}>
           The Android app does not load these components. Its screens come from files inside the
-          app, so opening it does not contact our hosting provider. It shows Android’s Google
+          app, so opening it does not contact Vercel. It shows Android’s Google
           account list only when you choose a Google option. If you install the app from Google
           Play, Google also handles data about that download under its own Privacy Policy.
         </p>
@@ -576,8 +567,8 @@ function PrivacyBody(): JSX.Element {
             <b>Google sign-in:</b> Firebase Authentication processes data only in the United States.
           </li>
           <li>
-            <b>Google account profile, entries and plans:</b> Cloud Firestore stores them in a
-            Google Cloud location. Email us to ask which one.
+            <b>Google account profile, entries and plans:</b> Cloud Firestore stores them in
+            Google data centres in the United States.
           </li>
           <li>
             <b>Connection data and support emails:</b> our providers may process them in the United
@@ -707,7 +698,7 @@ function PrivacyBody(): JSX.Element {
             ],
             [
               "Hosting connection logs",
-              "As set by our hosting provider and our plan with it",
+              "As set by Vercel and our plan with it",
             ],
             [
               "Emails to us",
@@ -833,7 +824,7 @@ function PrivacyBody(): JSX.Element {
               "It is locked once saved. For a Google account, email us. For an email account, we do not hold it, so you would need to delete the account and make a new one.",
             ],
             [
-              "Remove your phone number or country",
+              "Remove your country",
               "Clear it in Profile.",
             ],
             [
@@ -901,7 +892,7 @@ function PrivacyBody(): JSX.Element {
             in the browser (sections 6 to 8);
           </li>
           <li>
-            that date of birth and phone number are optional; and
+            that date of birth is optional; and
           </li>
           <li>
             how to withdraw consent and delete the data (section 14.4).
@@ -952,7 +943,7 @@ function PrivacyBody(): JSX.Element {
         </p>
         <h3 className="font-display text-title-md mt-gutter-sm">14.3 Limits on using children’s data</h3>
         <p className={pClass}>
-          We do not check ages, so everyone who uses the Android app gets the ads that Google allows for
+          We do not check ages at sign-up, so everyone who uses the Android app gets the ads that Google allows for
           children: rated for all ages, and not based on the person, their entries or what they do elsewhere.
           We do not track children across other apps or sites, or build profiles of them for marketing.
         </p>
@@ -1025,8 +1016,8 @@ function PrivacyBody(): JSX.Element {
           620018<br /><a href="mailto:fogestudio.in@gmail.com" className={mailClass}>fogestudio.in@gmail.com</a>
         </p>
         <p className={pClass}>
-          <b>Grievance Officer</b><br />G Kokila, Legal
-          Operator<br /><a href="mailto:fogestudio.in@gmail.com" className={mailClass}>fogestudio.in@gmail.com</a>
+          <b>Grievance Officer</b><br />G Kokila, owner of
+          Foge Studio<br /><a href="mailto:fogestudio.in@gmail.com" className={mailClass}>fogestudio.in@gmail.com</a>
         </p>
         <p className={pClass}>
           Please describe your concern, and say whether you use an email account or a Google
@@ -1039,78 +1030,119 @@ function PrivacyBody(): JSX.Element {
 }
 
 function TermsBody({ onNavigate }: { onNavigate: (page: LegalKind) => void }): JSX.Element {
+  const privacyPolicy = (
+    <button type="button" onClick={() => onNavigate('privacy')} className="font-bold underline">
+      Privacy Policy
+    </button>
+  );
   return (
     <>
-      <Section title="1. Agreement">
+      <Section title="1. Who we are">
         <p className={pClass}>
-          By creating an account or using Pocmon, you agree to these terms. If you don't agree, please
-          don't use the app. You must be at least 13 to use Pocmon. If you're under 18, a parent or guardian must read these terms and the
-          Privacy Policy, and agree to both, before you use Pocmon.
+          Pocmon is run by <b>G Kokila</b>, sole proprietor, trading as <b>Foge Studio</b>, No 7, Kurinji
+          Street, Annamalai Nagar, Trichy - 620018, India (“we”, “us”). These terms cover the Pocmon website
+          and Android app. By creating an account or using Pocmon, you agree to them.
         </p>
       </Section>
-      <Section title="2. What Pocmon is">
+      <Section title="2. Who can use Pocmon">
         <p className={pClass}>
-          Pocmon helps students record spending, set a monthly budget and plan savings. It is for
-          guidance and education only. <b>Pocmon is not a bank, a payment service, or a licensed
-          financial adviser</b>, and answers from Money Coach are not professional financial advice.
-        </p>
-        <p className={pClass}>
-          The Android app is free and shows ads. We don't choose or recommend what they advertise.
+          <b>You must be 13 or older.</b> If you are under 18, your parent or guardian must read these terms and
+          the {privacyPolicy}, and agree to both for you, before you use Pocmon. They can email us at any time
+          to withdraw.
         </p>
       </Section>
-      <Section title="3. Your account">
-        <ul className={ulClass}>
-          <li>Keep your login details secure; you're responsible for activity on your account.</li>
-          <li>Give accurate information when you sign up.</li>
-          <li>Don't share your account or use someone else's without permission.</li>
-        </ul>
-      </Section>
-      <Section title="4. Acceptable use">
+      <Section title="3. What Pocmon does">
         <p className={pClass}>
-          Don't misuse Pocmon. That means no attempting to break, overload, or reverse-engineer the
-          service, no uploading harmful content, and no using it to break the law.
+          Pocmon helps you record money, set a budget and plan savings.{' '}
+          <b>It is not a bank, a payment service or a licensed financial adviser</b>, and it cannot move money.
+          Money Coach works out its answers from what you enter. They are general guidance, not professional
+          advice.
         </p>
       </Section>
-      <Section title="5. Your data">
+      <Section title="4. Your account">
         <p className={pClass}>
-          The finance data you enter stays yours. How we handle it is described in our{' '}
-          <button type="button" onClick={() => onNavigate('privacy')} className="font-bold underline">
-            Privacy Policy
-          </button>
-          . You're responsible for the accuracy of what you enter.
+          Give accurate details, keep your sign-in details private, and tell us if someone else uses your Google
+          account in Pocmon.
+        </p>
+        <p className={pClass}>
+          <b>
+            An email account exists only on the device where you made it. We hold no copy, so we cannot reset its
+            password or recover its entries.
+          </b>{' '}
+          Download a copy from Profile regularly.
         </p>
       </Section>
-      <Section title="6. Availability">
+      <Section title="5. Your entries">
         <p className={pClass}>
-          We work to keep Pocmon running, but we can't promise it will always be available or error-free.
-          Features may change or be removed.
+          What you enter stays yours. You allow us to store and process it only to run Pocmon for you, as
+          the {privacyPolicy} explains. You are responsible for its accuracy.
         </p>
       </Section>
-      <Section title="7. Limitation of liability">
+      <Section title="6. Fair use">
         <p className={pClass}>
-          Pocmon is provided "as is." To the extent allowed by law, we aren't liable for financial
-          decisions you make, or for losses arising from using the app. Always use your own judgement
-          with money.
+          Do not break the law with Pocmon, try to reach other people’s data, disrupt the service, or copy or
+          resell the app. This does not limit anything that the law allows you to do.
         </p>
       </Section>
-      <Section title="8. Ending your use">
+      <Section title="7. Our app">
         <p className={pClass}>
-          You can stop using Pocmon at any time. The Privacy Policy explains how to delete your data. We may suspend accounts that break
-          these terms.
+          We own Pocmon, its name, logo and design, except for parts that belong to others. You may use it for
+          personal purposes, free of charge. If you send us an idea, we may use it without payment.
         </p>
       </Section>
-      <Section title="9. Changes">
+      <Section title="8. Ads and other companies">
         <p className={pClass}>
-          We may update these terms and will change the date at the top when we do. Continuing to use Pocmon means you accept the updated terms.
+          The Android app shows ads from Google. We do not recommend what they advertise, and a purchase from an
+          advertiser is between you and them. Google sign-in and Google Play have their own terms.
         </p>
       </Section>
-      <Section title="10. Contact">
+      <Section title="9. Changes and availability">
         <p className={pClass}>
-          Questions about these terms? Email{' '}
+          We work to keep Pocmon running, but cannot promise that it will always be available or free of errors.
+          If we close it, we will give reasonable notice where we can, so that you can download your data.
+        </p>
+      </Section>
+      <Section title="10. Ending use">
+        <p className={pClass}>
+          You can delete your account at any time in Profile. We may suspend or close a Google account that
+          seriously breaks these terms, or where the law requires it. Where we can, we will tell you why, and let
+          you ask us to look again.
+        </p>
+      </Section>
+      <Section title="11. Our responsibility">
+        <p className={pClass}>
+          Pocmon is provided “as is”. As far as the law allows, we are not responsible for financial decisions
+          that you make, for entries lost from your device, or for losses that we could not reasonably have
+          expected.
+        </p>
+        <p className={pClass}>
+          Nothing in these terms removes a right or a responsibility that the law does not allow us to remove,
+          including your rights as a consumer.
+        </p>
+      </Section>
+      <Section title="12. Complaints and law">
+        <p className={pClass}>
+          If you have a complaint, please email us first. We will try to settle it within one month. Indian law
+          applies, and the courts at Tiruchirappalli, Tamil Nadu, have jurisdiction. This does not stop you from going to a
+          consumer forum, or using rights that the law gives you where you live.
+        </p>
+      </Section>
+      <Section title="13. Changes to these terms">
+        <p className={pClass}>
+          We will change the date at the top. If a change matters to you, we will show a notice in the app before
+          it applies. If you do not agree, you can stop using Pocmon and delete your account.
+        </p>
+      </Section>
+      <Section title="14. If part of these terms cannot be enforced">
+        <p className={pClass}>The other parts still apply.</p>
+      </Section>
+      <Section title="15. Contact">
+        <p className={pClass}>
+          Foge Studio, at the address in section 1, or{' '}
           <a href="mailto:fogestudio.in@gmail.com" className={mailClass}>
             fogestudio.in@gmail.com
           </a>
-          .
+          . The Grievance Officer is G Kokila.
         </p>
       </Section>
     </>

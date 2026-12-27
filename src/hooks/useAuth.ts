@@ -18,7 +18,7 @@ import {
 } from '../utils/storage';
 import { hashPassword, isLegacyHash, verifyPassword, wrapLegacyHash } from '../utils/hash';
 import { afterWrongPassword, minutesToWait } from '../utils/attempts';
-import { signUpProblem } from '../utils/validation';
+import { birthDateProblem, signUpProblem } from '../utils/validation';
 import { createId } from '../utils/id';
 import { todayISO } from '../utils/format';
 import { buildDemoFinanceData } from '../data/demo';
@@ -59,7 +59,6 @@ export interface ProfileUpdate {
   name: string;
   country?: string;
   dob?: string;
-  phone?: string;
 }
 
 export interface UseAuth {
@@ -95,6 +94,12 @@ async function ensureTestAccount(): Promise<void> {
   };
   saveUsers([...loadUsers(), user]);
   saveFinanceData(user.id, buildDemoFinanceData());
+}
+
+/** Pocmon kept an optional phone number until version 1.5. Remove any that is still in this browser. */
+function removeOldPhoneNumbers(): void {
+  const users: (UserAccount & { phone?: unknown })[] = loadUsers();
+  if (users.some((u) => 'phone' in u)) saveUsers(users.map(({ phone: _phone, ...user }) => user));
 }
 
 /** Protect records that still hold the old checksum, for people who stay signed in. */
@@ -135,6 +140,7 @@ export function useAuth(): UseAuth {
 
   useEffect(() => {
     if (import.meta.env.DEV) void ensureTestAccount();
+    removeOldPhoneNumbers();
     void protectOldPasswords();
     const loadLocalSession = (): void => {
       const id = loadSession();
@@ -295,16 +301,17 @@ export function useAuth(): UseAuth {
   }, []);
 
   const updateProfile = useCallback(
-    async ({ name, country, dob, phone }: ProfileUpdate): Promise<AuthResult> => {
+    async ({ name, country, dob }: ProfileUpdate): Promise<AuthResult> => {
       if (!currentUser) return { ok: false, error: 'No profile is active.' };
       const trimmedName = name.trim();
       if (!trimmedName) return { ok: false, error: 'Enter your name.' };
+      const problem = dob && dob !== currentUser.dob ? birthDateProblem(dob) : null;
+      if (problem) return { ok: false, error: problem };
       const next = {
         ...currentUser,
         name: trimmedName,
         country: country?.trim() || undefined,
         dob: dob?.trim() || undefined,
-        phone: phone?.trim() || undefined,
       };
       if (currentUser.authProvider === 'google') {
         if (unreadProfileRef.current === currentUser.id) {
@@ -315,7 +322,6 @@ export function useAuth(): UseAuth {
             name: next.name,
             country: next.country ?? '',
             dob: next.dob ?? '',
-            phone: next.phone ?? '',
           });
         } catch (error) {
           return { ok: false, error: messageForError(error) };

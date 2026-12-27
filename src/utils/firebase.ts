@@ -19,11 +19,13 @@ import {
   type User,
 } from 'firebase/auth';
 import {
+  deleteField,
   doc,
   getDoc,
   getFirestore,
   runTransaction,
   setDoc,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import type { FinanceData, UserAccount } from '../types';
@@ -178,22 +180,23 @@ export function googleAccount(user: User): UserAccount {
 
 export async function loadCloudUserProfile(
   userId: string,
-): Promise<Partial<Pick<UserAccount, 'name' | 'country' | 'dob' | 'phone' | 'onboarded'>>> {
+): Promise<Partial<Pick<UserAccount, 'name' | 'country' | 'dob' | 'onboarded'>>> {
   const snapshot = await getDoc(userDocument(userId));
   if (!snapshot.exists()) return {};
   const profile = snapshot.data();
+  // Kept until version 1.5. If this fails, it is tried again at the next sign-in.
+  if ('phone' in profile) updateDoc(snapshot.ref, { phone: deleteField() }).catch(() => undefined);
   return {
     ...(typeof profile.name === 'string' ? { name: profile.name } : {}),
     ...(typeof profile.country === 'string' ? { country: profile.country } : {}),
     ...(typeof profile.dob === 'string' ? { dob: profile.dob } : {}),
-    ...(typeof profile.phone === 'string' ? { phone: profile.phone } : {}),
     ...(typeof profile.onboarded === 'boolean' ? { onboarded: profile.onboarded } : {}),
   };
 }
 
 export async function saveCloudUserProfile(
   userId: string,
-  profile: Partial<Pick<UserAccount, 'name' | 'country' | 'dob' | 'phone' | 'onboarded'>>,
+  profile: Partial<Pick<UserAccount, 'name' | 'country' | 'dob' | 'onboarded'>>,
 ): Promise<void> {
   await requireAccount(userId);
   await setDoc(userDocument(userId), profile, { merge: true });
