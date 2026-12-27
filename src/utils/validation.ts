@@ -1,6 +1,6 @@
 import { categoriesForType } from '../types';
 import type { FieldErrors, TransactionCategory, TransactionDraft } from '../types';
-import { currencySymbol, parseISODate } from './format';
+import { ageFromISO, currencySymbol, parseISODate } from './format';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,6 +14,16 @@ export function signUpProblem({ name, email, password }: { name: string; email: 
   if (!isValidEmail(email)) return 'Enter a valid email address.';
   if (password.length < 8) return 'Password must be at least 8 characters.';
   return null;
+}
+
+/** The Terms and Privacy Policy set the same age. */
+const MIN_AGE = 13;
+
+/** Why a date of birth cannot be saved, or null. */
+export function birthDateProblem(iso: string): string | null {
+  const age = ageFromISO(iso);
+  if (age === null) return 'Enter a valid date of birth.';
+  return age < MIN_AGE ? `You must be ${MIN_AGE} or older to use Pocmon. Check the date of birth.` : null;
 }
 
 /** Larger amounts would overflow the totals or lose their last digits. */

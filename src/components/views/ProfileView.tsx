@@ -40,7 +40,6 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
   const [name, setName] = useState(user.name);
   const [country, setCountry] = useState(user.country ?? '');
   const [dob, setDob] = useState(user.dob ?? '');
-  const [phone, setPhone] = useState(user.phone ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -57,14 +56,13 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
 
   useUnsavedGuard(
     editing &&
-      (name !== user.name || country !== (user.country ?? '') || dob !== (user.dob ?? '') || phone !== (user.phone ?? '')),
+      (name !== user.name || country !== (user.country ?? '') || dob !== (user.dob ?? '')),
   );
 
   const startEditing = (): void => {
     setName(user.name);
     setCountry(user.country ?? '');
     setDob(user.dob ?? '');
-    setPhone(user.phone ?? '');
     setError(null);
     setSaved(false);
     setEditing(true);
@@ -76,7 +74,6 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
       .updateProfile({
         name,
         country,
-        phone,
         // Never allow changing an existing DOB.
         dob: dobLocked ? user.dob : dob,
       })
@@ -226,19 +223,6 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
                   </label>
                 </div>
 
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-ink-secondary">Phone number</span>
-                  <input
-                    type="tel"
-                    value={phone}
-                    inputMode="tel"
-                    autoComplete="tel"
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="e.g. +91 98765 43210"
-                    className="w-full rounded-md px-gutter-lg py-gutter-md font-mono text-body-md text-ink-primary outline-none"
-                  />
-                </label>
-
                 {error && (
                   <p
                     role="alert"
@@ -280,7 +264,6 @@ export function ProfileView({ user, auth, badges, financeData, onRestore, onSign
                         : 'Not set'
                     }
                   />
-                  <DetailRow label="Phone" value={user.phone || 'Not set'} />
                   <DetailRow
                     label="Date of birth"
                     value={user.dob ? formatLongDate(user.dob) : 'Not set'}

@@ -11,7 +11,7 @@ const { dayNote, greeting } = await import('../src/utils/greeting.ts');
 const { buildBadges, withoutOpening } = await import('../src/utils/badges.ts');
 const { buildSmartAlerts } = await import('../src/utils/alerts.ts');
 const { computeTargetPlans, isOverdrawn } = await import('../src/utils/stats.ts');
-const { signUpProblem } = await import('../src/utils/validation.ts');
+const { birthDateProblem, signUpProblem } = await import('../src/utils/validation.ts');
 
 const at = (iso) => new Date(iso);
 
@@ -22,6 +22,19 @@ test('greets by time of day, and by birthday first', () => {
   assert.equal(greeting('', undefined, at('2026-12-24T17:00')), 'Good evening');
   assert.equal(greeting('Asha', '2008-12-24', at('2026-12-24T09:00')), 'Happy birthday, Asha');
   assert.equal(greeting('Asha', 'not a date', at('2026-12-24T09:00')), 'Good morning, Asha');
+});
+
+test('a date of birth must be real and make the person 13 or older', () => {
+  const bornYearsAgo = (years, days = 0) => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - years);
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  assert.equal(birthDateProblem(bornYearsAgo(13, -1)), null);
+  assert.match(birthDateProblem(bornYearsAgo(13, 1)), /13 or older/);
+  assert.match(birthDateProblem(bornYearsAgo(-1)), /valid/);
+  assert.match(birthDateProblem('2010-02-30'), /valid/);
 });
 
 test('the daily note never promises more than the budget has left', () => {

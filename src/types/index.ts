@@ -13,8 +13,6 @@ export interface UserAccount {
   country?: string;
   /** Optional date of birth, ISO YYYY-MM-DD (added in Profile). */
   dob?: string;
-  /** Optional phone number (added in Profile). */
-  phone?: string;
   /** Day the account was made, ISO YYYY-MM-DD. Older email accounts have none. */
   joined?: string;
   /** Local account or Google-authenticated Firebase account. */
