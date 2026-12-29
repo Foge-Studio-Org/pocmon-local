@@ -45,13 +45,18 @@ export function useBackButton(onBack: () => void): void {
   }, []);
 }
 
-/** Show the ad above the page while `visible`. Only the Android app has one. */
-export function useBanner(visible: boolean): void {
-  useEffect(() => {
-    if (!isNative || !visible) return;
-    void PocmonNative.setBanner({ visible: true });
-    return () => void PocmonNative.setBanner({ visible: false });
-  }, [visible]);
+let unsavedForms = 0;
+const unsavedListeners = new Set<() => void>();
+export const hasUnsaved = (): boolean => unsavedForms > 0;
+
+export function onUnsavedChange(onChange: () => void): () => void {
+  unsavedListeners.add(onChange);
+  return () => void unsavedListeners.delete(onChange);
+}
+
+function countUnsaved(change: 1 | -1): void {
+  unsavedForms += change;
+  unsavedListeners.forEach((onChange) => onChange());
 }
 
 /** While a form holds something unsaved, Android's back button asks before it does what it did without the form. */
@@ -62,7 +67,11 @@ export function useUnsavedGuard(unsaved: boolean): void {
       if (window.confirm('Go back without saving what you typed?')) (backHandlers[backHandlers.indexOf(handler) - 1] ?? leaveApp)();
     };
     backHandlers.push(handler);
-    return () => void backHandlers.splice(backHandlers.indexOf(handler), 1);
+    countUnsaved(1);
+    return () => {
+      backHandlers.splice(backHandlers.indexOf(handler), 1);
+      countUnsaved(-1);
+    };
   }, [unsaved]);
 }
 

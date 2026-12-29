@@ -29,7 +29,7 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
           {isPrivacy ? 'Privacy Policy' : 'Terms & Conditions'}
         </h1>
         <p className="font-body text-body-sm text-ink-secondary mt-gutter-sm">
-          Last updated: 27 December 2026
+          Last updated: 29 December 2026
         </p>
       </div>
 
@@ -392,7 +392,7 @@ function PrivacyBody(): JSX.Element {
           </li>
         </ul>
         <p className={pClass}>
-          <b>Ads (Android app only):</b> when the Overview screen shows an ad, Google receives your IP address,
+          <b>Ads (Android app only):</b> when the app shows an ad, Google receives your IP address,
           which can show your general area, an ID that Android gives the app for this purpose (the app set ID),
           technical details of your phone and app, whether you saw or tapped the ad, and any faults in the ad
           software. We removed the app’s access to your phone’s advertising ID. We never give the ad software
@@ -541,8 +541,8 @@ function PrivacyBody(): JSX.Element {
         />
         <p className={pClass}>
           <b>When Pocmon contacts Google.</b> Opening the website does not contact Google unless you are
-          signed in with a Google account. The Android app contacts Google to show an ad when you open the
-          Overview screen, whichever account you use. On the website, in phone browsers and in Safari, Pocmon
+          signed in with a Google account. The Android app contacts Google to show an ad on the
+          Overview, Transactions, Budgets, Calendar and Money Coach screens, whichever account you use. On the website, in phone browsers and in Safari, Pocmon
           loads Google’s sign-in components when you open the sign-in or Profile screen, including
           for people who use an email account, because those browsers can block a sign-in window
           that opens late. In other browsers, they load only when you choose a Google option. The

@@ -49,7 +49,17 @@ public class PocmonPlugin extends Plugin {
     private int background = Color.WHITE;
     private AdView banner;
     private boolean bannerWanted;
-    private boolean bannerFailed;
+    private boolean bannerLoaded;
+    private int bannerWidth;
+
+    /** An ad keeps the width it was made for, so turning or resizing the screen needs a new one. */
+    @Override
+    public void load() {
+        View page = getBridge().getWebView();
+        page.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (banner != null && right - left != bannerWidth) page.post(this::replaceBanner);
+        });
+    }
 
     private SharedPreferences storage() {
         return getContext().getSharedPreferences("pocmon", Context.MODE_PRIVATE);
@@ -155,14 +165,17 @@ public class PocmonPlugin extends Plugin {
         decor().post(() -> decor().post(() -> decor().setBackgroundColor(background)));
     }
 
-    /** Show or hide the one ad, above the page. Nothing about ads starts before the first time it is shown. */
+    /**
+     * Show or hide the one ad, above the page. Hiding keeps it loaded, so that its refresh goes on where it stopped.
+     * Nothing about ads starts before the first time it is shown. See src/hooks/useBannerAdVisibility.ts.
+     */
     @PluginMethod
     public void setBanner(PluginCall call) {
         boolean visible = Boolean.TRUE.equals(call.getBoolean("visible"));
         getActivity().runOnUiThread(() -> {
             bannerWanted = visible;
             if (visible && banner == null) createBanner();
-            else if (visible && bannerFailed) loadBanner();
+            else if (visible && !bannerLoaded) loadBanner();
             if (banner != null) {
                 if (visible) banner.resume();
                 else banner.pause();
@@ -173,28 +186,33 @@ public class PocmonPlugin extends Plugin {
     }
 
     private void createBanner() {
-        // Some of the people who use Pocmon are under 18 and we do not check ages, so everyone gets the ads that
-        // Google allows for children: not personalised, and rated for all ages. Set before the SDK starts.
+        // Some of the people who use Pocmon are under 18, so everyone gets the ads that Google allows for
+        // children: not personalised, and rated for all ages. Set before the SDK starts.
         MobileAds.setRequestConfiguration(
             new RequestConfiguration.Builder()
                 .setAgeRestrictedTreatment(AgeRestrictedTreatment.CHILD)
                 .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
                 .build()
         );
+        bannerLoaded = false;
+        bannerWidth = getBridge().getWebView().getWidth();
+        int width = Math.round(bannerWidth / getContext().getResources().getDisplayMetrics().density);
         banner = new AdView(getContext());
+        banner.setVisibility(View.GONE);
         banner.setAdUnitId(getContext().getString(R.string.admob_banner_id));
-        banner.setAdSize(AdSize.BANNER);
+        // shortcut: deprecated, but the "large" size that replaces it is twice as tall. Change it when an SDK update removes this one.
+        banner.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(getContext(), width));
         banner.setAdListener(
             new AdListener() {
                 @Override
                 public void onAdLoaded() {
-                    bannerFailed = false;
+                    bannerLoaded = true;
                     placeBanner();
                 }
 
                 @Override
                 public void onAdFailedToLoad(@NonNull LoadAdError error) {
-                    bannerFailed = true;
+                    bannerLoaded = false;
                     placeBanner();
                 }
             }
@@ -208,17 +226,29 @@ public class PocmonPlugin extends Plugin {
         execute(() -> MobileAds.initialize(getContext(), status -> getActivity().runOnUiThread(this::loadBanner)));
     }
 
-    private void loadBanner() {
-        if (banner != null) banner.loadAd(new AdRequest.Builder().build());
+    private void replaceBanner() {
+        if (banner == null || getBridge().getWebView().getWidth() == bannerWidth) return;
+        bannerLoaded = false;
+        placeBanner();
+        ((ViewGroup) banner.getParent()).removeView(banner);
+        banner.destroy();
+        banner = null;
+        if (bannerWanted) createBanner();
     }
 
-    /** Move the page down by the height of the ad, so that the ad never covers any of it. */
+    private void loadBanner() {
+        if (banner != null && !banner.isLoading()) banner.loadAd(new AdRequest.Builder().build());
+    }
+
+    /** Move the page down by the height of the ad, so that the ad never covers any of it. No ad takes no space. */
     private void placeBanner() {
-        boolean shown = bannerWanted && !bannerFailed;
+        boolean shown = bannerWanted && bannerLoaded;
         banner.setVisibility(shown ? View.VISIBLE : View.GONE);
         View page = getBridge().getWebView();
         ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) page.getLayoutParams();
-        margins.topMargin = shown ? AdSize.BANNER.getHeightInPixels(getContext()) : 0;
+        // From this width (see index.css) the menu starts at the top, so keep its first button away from the ad.
+        float gap = banner.getAdSize().getWidth() >= 768 ? 24 * getContext().getResources().getDisplayMetrics().density : 0;
+        margins.topMargin = shown ? banner.getAdSize().getHeightInPixels(getContext()) + Math.round(gap) : 0;
         page.setLayoutParams(margins);
     }
 
