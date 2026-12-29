@@ -105,8 +105,8 @@ test('money someone already had when they joined earns no badges', () => {
 
 test('the ad shows only on its own screens, with nothing open over them', () => {
   const clear = { screen: 'overview', covered: false, dialogOpen: false, keyboardOpen: false, unsaved: false, online: true };
-  for (const screen of ['overview', 'transactions', 'goals']) assert.equal(showsBanner({ ...clear, screen }), true, screen);
-  for (const screen of ['calendar', 'coach', 'profile']) assert.equal(showsBanner({ ...clear, screen }), false, screen);
+  for (const screen of ['overview', 'transactions', 'goals', 'calendar', 'coach']) assert.equal(showsBanner({ ...clear, screen }), true, screen);
+  assert.equal(showsBanner({ ...clear, screen: 'profile' }), false);
   for (const reason of ['covered', 'dialogOpen', 'keyboardOpen', 'unsaved']) assert.equal(showsBanner({ ...clear, [reason]: true }), false, reason);
   assert.equal(showsBanner({ ...clear, online: false }), false);
 });

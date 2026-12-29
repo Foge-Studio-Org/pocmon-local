@@ -1,6 +1,6 @@
 # Publishing Pocmon on Google Play
 
-The answers below describe version 1.7. Update them, and the Privacy Policy, whenever the app starts to
+The answers below describe version 1.8. Update them, and the Privacy Policy, whenever the app starts to
 collect or send something new.
 
 ## Order of work
@@ -9,7 +9,7 @@ collect or send something new.
    least 12 testers opted in for 14 days in a row: [CLOSED-TESTING.md](CLOSED-TESTING.md) has the plan. An organisation account needs a D-U-N-S number.
 2. Put the website live first, because Google opens the links below.
 3. Upload `android/app/build/outputs/bundle/release/app-release.aab` to a testing track.
-   Version 1.7 shows only test ads, which is right for testing. Production needs a build with your own ad IDs.
+   Version 1.8 shows only test ads, which is right for testing. Production needs a build with your own ad IDs.
 4. In Play Console, copy the SHA-1 of the **app signing key** (under App signing) into Firebase, Project
    settings, the Android app. Keep the SHA-1 that is already there. **Until this is done, Google sign-in
    fails for everyone who installs from Play.**
@@ -25,7 +25,7 @@ The text, icon, feature graphic and screenshots are in [store-listing](store-lis
 
 ## Ads
 
-The Android app shows one Google AdMob banner, at the top of Overview, Transactions and Budgets. It is hidden while
+The Android app shows one Google AdMob banner, at the top of every main screen except Profile. It is hidden while
 a form, pop-up or the keyboard is in use. `src/utils/banner.ts` holds the rules. It uses Google's test IDs until you
 replace them, so it earns nothing yet. Never tap real ads yourself: Google closes accounts for it.
 

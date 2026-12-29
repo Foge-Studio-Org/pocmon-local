@@ -1,5 +1,5 @@
 /** The screens that may show the ad. Every other screen, including any new one, has none. */
-const AD_SCREENS = ['overview', 'transactions', 'goals'];
+const AD_SCREENS = ['overview', 'transactions', 'goals', 'calendar', 'coach'];
 
 /** Every reason to hide the ad, in one place. */
 export function showsBanner(now: {

@@ -542,7 +542,7 @@ function PrivacyBody(): JSX.Element {
         <p className={pClass}>
           <b>When Pocmon contacts Google.</b> Opening the website does not contact Google unless you are
           signed in with a Google account. The Android app contacts Google to show an ad on the
-          Overview, Transactions and Budgets screens, whichever account you use. On the website, in phone browsers and in Safari, Pocmon
+          Overview, Transactions, Budgets, Calendar and Money Coach screens, whichever account you use. On the website, in phone browsers and in Safari, Pocmon
           loads Google’s sign-in components when you open the sign-in or Profile screen, including
           for people who use an email account, because those browsers can block a sign-in window
           that opens late. In other browsers, they load only when you choose a Google option. The
