@@ -33,7 +33,8 @@ Google can ask for more testing if people opt in but do not use the app, so ask 
 3. Set a budget for the month, and add something to save for. Delete the target, then undo it.
 4. Open Money Coach and tap five questions. Do the answers match your entries?
 5. Allow notifications when Pocmon asks. Spend close to your budget and see if a warning appears.
-6. Look at the ad at the top of Overview. It should say it is a test ad, and must not cover anything.
+6. Look at the ad at the top of Overview, Transactions and Budgets. It should say it is a test ad, must not cover
+   anything, and should go away while you type or a pop-up is open.
 7. Close the app and open it again. Is everything still there?
 8. Turn on aeroplane mode, add an entry, then turn it off. Is the entry still there?
 9. In Profile, download your data. If you are happy to lose the account, delete it too.

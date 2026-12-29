@@ -11,6 +11,7 @@ const { dayNote, greeting } = await import('../src/utils/greeting.ts');
 const { buildBadges, withoutOpening } = await import('../src/utils/badges.ts');
 const { buildSmartAlerts } = await import('../src/utils/alerts.ts');
 const { computeTargetPlans, isOverdrawn } = await import('../src/utils/stats.ts');
+const { showsBanner } = await import('../src/utils/banner.ts');
 const { birthDateProblem, isTooYoung, signUpProblem } = await import('../src/utils/validation.ts');
 
 const at = (iso) => new Date(iso);
@@ -100,4 +101,12 @@ test('everyone has the new user badge, and savings targets earn theirs', () => {
 test('money someone already had when they joined earns no badges', () => {
   const rows = [{ id: 'opening-abc-1' }, { id: 'txn-abc-2' }];
   assert.deepEqual(withoutOpening(rows).map((t) => t.id), ['txn-abc-2']);
+});
+
+test('the ad shows only on its own screens, with nothing open over them', () => {
+  const clear = { screen: 'overview', covered: false, dialogOpen: false, keyboardOpen: false, unsaved: false, online: true };
+  for (const screen of ['overview', 'transactions', 'goals']) assert.equal(showsBanner({ ...clear, screen }), true, screen);
+  for (const screen of ['calendar', 'coach', 'profile']) assert.equal(showsBanner({ ...clear, screen }), false, screen);
+  for (const reason of ['covered', 'dialogOpen', 'keyboardOpen', 'unsaved']) assert.equal(showsBanner({ ...clear, [reason]: true }), false, reason);
+  assert.equal(showsBanner({ ...clear, online: false }), false);
 });

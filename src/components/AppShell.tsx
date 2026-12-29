@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Badge, FinanceData, UserAccount } from '../types';
 import type { UseAuth } from '../hooks/useAuth';
+import { useBannerAdVisibility } from '../hooks/useBannerAdVisibility';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { useFinanceStats } from '../hooks/useFinanceStats';
 import { LegalPage } from './LegalPage';
@@ -8,7 +9,7 @@ import { currencyForCountry } from '../utils/currency';
 import { setActiveCurrency, formatINR } from '../utils/format';
 import { dayNote, firstNameOf, greeting } from '../utils/greeting';
 import { hasFinanceData } from '../utils/merge';
-import { leaveApp, matchSystemBars, useBackButton, useBanner, useKeyboardOpen } from '../utils/native';
+import { leaveApp, matchSystemBars, useBackButton, useKeyboardOpen } from '../utils/native';
 import { loadSeenBadges, saveSeenBadges } from '../utils/storage';
 import { TransactionsView } from './views/TransactionsView';
 import { CalendarView } from './views/CalendarView';
@@ -112,8 +113,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
   useBackButton(() => (active === 'overview' || isNew ? leaveApp() : setActive('overview')));
 
   const keyboardOpen = useKeyboardOpen();
-  // Only on this screen: elsewhere it would sit near a form or buttons, where Google does not allow ads.
-  useBanner(active === 'overview' && !isNew && !data.loading && !legalPage);
+  useBannerAdVisibility({ screen: active, covered: isNew || data.loading || legalPage !== null, keyboardOpen });
 
   // Keyboard shortcut: "N" jumps to the quick-add (Transactions) screen.
   useEffect(() => {
