@@ -1315,6 +1315,11 @@ select {
   font-size: 16px;
 }
 
+/* Room to scroll the legal links out from under the storage notice. */
+body:has(.storage-notice) .landing-footer {
+  padding-bottom: 180px;
+}
+
 .landing-footer > div {
   display: flex;
   flex-wrap: wrap;
@@ -1330,7 +1335,9 @@ select {
   gap: 0 28px;
 }
 
-.landing-footer button {
+.landing-footer a {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   color: #003baf;
   text-decoration: underline;

@@ -9,8 +9,6 @@ const PLAY_STORE_URL = '';
 interface HomePageProps {
   /** Open the sign-in form, in the given mode. */
   onStart: (mode: 'in' | 'up') => void;
-  /** Open a legal page (Privacy Policy or Terms & Conditions). */
-  onLegal: (page: 'privacy' | 'terms') => void;
   /** Open the guide to adding Pocmon to an iPhone. */
   onIphone: () => void;
 }
@@ -149,7 +147,7 @@ function SavingsCalculator(): JSX.Element {
 }
 
 /** Public landing / home page shown before sign-in and after logout. */
-export function HomePage({ onStart, onLegal, onIphone }: HomePageProps): JSX.Element {
+export function HomePage({ onStart, onIphone }: HomePageProps): JSX.Element {
   const shell = useRef<HTMLDivElement>(null);
   useLandingMotion(shell);
 
@@ -316,12 +314,12 @@ export function HomePage({ onStart, onLegal, onIphone }: HomePageProps): JSX.Ele
                   life.
                 </p>
                 <a
-                  href="https://fogestudio.netlify.app"
+                  href="https://fogestudio.in"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="landing-button landing-button-light"
                 >
-                  Visit fogestudio.netlify.app
+                  Visit fogestudio.in
                 </a>
               </div>
             </div>
@@ -333,8 +331,8 @@ export function HomePage({ onStart, onLegal, onIphone }: HomePageProps): JSX.Ele
         <div>
           <span>© 2026 Pocmon, made by Foge Studio</span>
           <nav aria-label="Legal">
-            <button type="button" onClick={() => onLegal('privacy')}>Privacy policy</button>
-            <button type="button" onClick={() => onLegal('terms')}>Terms and conditions</button>
+            <a href="/privacy">Privacy policy</a>
+            <a href="/terms">Terms and conditions</a>
           </nav>
         </div>
       </footer>

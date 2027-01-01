@@ -1,3 +1,6 @@
 /privacy / 200
 /terms / 200
 /delete-account / 200
+/privacy/ /privacy 301
+/terms/ /terms 301
+/delete-account/ /delete-account 301

@@ -36,7 +36,7 @@ export function CookieConsent(): JSX.Element | null {
     <div
       role="dialog"
       aria-label="Cookie and storage notice"
-      className="fixed inset-x-4 bottom-4 z-[60] mx-auto w-auto max-w-xl comic-card shadow-comic-lg p-gutter-md flex items-center gap-gutter-md"
+      className="storage-notice fixed inset-x-4 bottom-4 z-[60] mx-auto w-auto max-w-xl comic-card shadow-comic-lg p-gutter-md flex items-center gap-gutter-md"
     >
       <p className="font-body text-body-sm text-ink-secondary flex-1 text-pretty">
         Pocmon saves your data in this {HERE}. With a Google account, it’s also stored in the cloud. No ad tracking.

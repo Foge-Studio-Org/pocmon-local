@@ -51,7 +51,7 @@ data. Existing Supabase cloud records are not migrated automatically.
 
 ## Hosting
 
-- **Cloudflare** is the main site: https://pocmon.pocmon-local.workers.dev. Settings are in `wrangler.jsonc`,
+- **Cloudflare** is the main site: https://pocmon.fogestudio.in. Settings are in `wrangler.jsonc`,
   `public/_headers` and `public/_redirects`. Workers Builds publishes `main`, with build command
   `npm test && npm run build` and deploy command `npx wrangler deploy`.
 - **Vercel** is for testing: it builds every branch, and https://pocmon-app.vercel.app follows `main`.

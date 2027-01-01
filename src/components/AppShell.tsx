@@ -4,7 +4,7 @@ import type { UseAuth } from '../hooks/useAuth';
 import { useBannerAdVisibility } from '../hooks/useBannerAdVisibility';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { useFinanceStats } from '../hooks/useFinanceStats';
-import { LegalPage } from './LegalPage';
+import { LegalPage, useLegalPage } from './LegalPage';
 import { currencyForCountry } from '../utils/currency';
 import { setActiveCurrency, formatINR } from '../utils/format';
 import { dayNote, firstNameOf, greeting } from '../utils/greeting';
@@ -62,7 +62,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
       return 'light';
     }
   });
-  const [legalPage, setLegalPage] = useState<'privacy' | 'terms' | null>(null);
+  const legal = useLegalPage();
 
   const financeData: FinanceData = {
     transactions: data.transactions,
@@ -113,7 +113,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
   useBackButton(() => (active === 'overview' || isNew ? leaveApp() : setActive('overview')));
 
   const keyboardOpen = useKeyboardOpen();
-  useBannerAdVisibility({ screen: active, covered: isNew || data.loading || legalPage !== null, keyboardOpen });
+  useBannerAdVisibility({ screen: active, covered: isNew || data.loading || legal.page !== null, keyboardOpen });
 
   // Keyboard shortcut: "N" jumps to the quick-add (Transactions) screen.
   useEffect(() => {
@@ -133,12 +133,12 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
     return <LoadingScreen theme={theme} />;
   }
 
-  if (legalPage) {
+  if (legal.page) {
     return (
       <LegalPage
-        page={legalPage}
-        onBack={() => setLegalPage(null)}
-        onNavigate={setLegalPage}
+        page={legal.page}
+        onBack={legal.close}
+        onNavigate={legal.open}
       />
     );
   }
@@ -195,8 +195,8 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
               await data.finishSaving();
               await auth.signOut();
             }}
-            onPrivacy={() => setLegalPage('privacy')}
-            onTerms={() => setLegalPage('terms')}
+            onPrivacy={() => legal.open('privacy')}
+            onTerms={() => legal.open('terms')}
           />
         );
       default:

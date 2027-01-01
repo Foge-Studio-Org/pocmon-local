@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useBackButton } from '../utils/native';
+import { isNative, useBackButton } from '../utils/native';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './ui/Icon';
 
@@ -58,11 +58,41 @@ export function publicPageAt(path: string): PublicKind | null {
   return Object.hasOwn(PUBLIC_PAGES, name) ? (name as PublicKind) : null;
 }
 
+/** A legal page opened over the app, so a half-filled form or the current tab is still there afterwards.
+ *  On the website it has its own address; the Android app has no address bar. */
+export function useLegalPage(): { page: LegalKind | null; open: (page: LegalKind) => void; close: () => void } {
+  const [page, setPage] = useState<LegalKind | null>(null);
+  useEffect(() => {
+    if (isNative) return;
+    const sync = (): void => {
+      const at = publicPageAt(window.location.pathname);
+      setPage(at === 'delete-account' ? null : at);
+    };
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  return {
+    page,
+    open: (next) => {
+      // Going from one legal page to the other replaces it, so one step back always returns to the app.
+      if (!isNative) window.history[page ? 'replaceState' : 'pushState'](null, '', `/${next}`);
+      setPage(next);
+    },
+    close: () => (isNative ? setPage(null) : window.history.back()),
+  };
+}
+
 /** A page opened by its own web address, for example from Google Play. */
 export function PublicPage({ page }: { page: PublicKind }): JSX.Element {
   useEffect(() => {
     document.title = `${PUBLIC_PAGES[page]} | Pocmon`;
   }, [page]);
+  // After a refresh, the browser's back button changes only the address, so load what is there.
+  useEffect(() => {
+    const reload = (): void => window.location.reload();
+    window.addEventListener('popstate', reload);
+    return () => window.removeEventListener('popstate', reload);
+  }, []);
   const goHome = (): void => window.location.assign('/');
 
   if (page === 'delete-account') return <DeleteAccountPage onBack={goHome} />;
