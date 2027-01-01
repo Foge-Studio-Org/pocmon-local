@@ -31,7 +31,7 @@ export class CrashGuard extends Component<{ children: ReactNode }, { error: Erro
               Reload
             </button>
             <a
-              href={`mailto:fogestudio.in@gmail.com?subject=${encodeURIComponent('Pocmon stopped working')}&body=${encodeURIComponent(details)}`}
+              href={`mailto:fogestudio.support@gmail.com?subject=${encodeURIComponent('Pocmon stopped working')}&body=${encodeURIComponent(details)}`}
               className="comic-btn press bg-surface-paper px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
             >
               Email the details

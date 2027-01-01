@@ -103,7 +103,7 @@ export function AgeRefused({ onClose }: { onClose: () => void }): JSX.Element {
     <Page title="Sorry, you can’t use Pocmon">
       <p role="status" className="font-body text-body-md">
         We can’t open an account for you with that date of birth. If we made a mistake, ask a parent or guardian to
-        email us at <b className="break-words">fogestudio.in@gmail.com</b>.
+        email us at <b className="break-words">fogestudio.support@gmail.com</b>.
       </p>
       <button type="button" onClick={onClose} className="comic-btn comic-cta press self-start px-gutter-xl py-gutter-md text-label-lg min-h-[44px]">
         Back to home

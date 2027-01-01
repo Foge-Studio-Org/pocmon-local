@@ -37,7 +37,7 @@ Pocmon never asks for your bank login or card details, and it cannot move money.
 GOOD TO KNOW
 Pocmon is for people aged 13 and over. If you are under 18, ask a parent or guardian first. The app shows ads, and they are not personalised. Money Coach gives general guidance, not financial advice.
 
-Questions? Email fogestudio.in@gmail.com.
+Questions? Email fogestudio.support@gmail.com.
 
 ## Graphics
 
@@ -54,5 +54,5 @@ The screenshots show made-up sample entries. Take them again when a screen in th
 
 - App or game: **App**
 - Category: **Finance**
-- Email: `fogestudio.in@gmail.com`
+- Email: `fogestudio.support@gmail.com`
 - Website: `https://pocmon.pocmon-local.workers.dev`
