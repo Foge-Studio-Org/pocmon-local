@@ -3,3 +3,16 @@ dist
 *.local
 .DS_Store
 .wrangler
+
+# Signing keys, and settings files that can hold secrets
+*.jks
+*.keystore
+keystore.properties
+.env.*
+!.env.example
+*firebase-adminsdk*.json
+*service-account*.json
+serviceAccountKey*.json
+
+# Private account plan
+ACCOUNT-MIGRATION.md

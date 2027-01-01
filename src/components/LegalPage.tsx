@@ -29,7 +29,7 @@ export function LegalPage({ page, onBack, onNavigate }: LegalPageProps): JSX.Ele
           {isPrivacy ? 'Privacy Policy' : 'Terms & Conditions'}
         </h1>
         <p className="font-body text-body-sm text-ink-secondary mt-gutter-sm">
-          Last updated: 29 December 2026
+          Last updated: 1 January 2027
         </p>
       </div>
 
@@ -99,13 +99,13 @@ function DeleteAccountPage({ onBack }: { onBack: () => void }): JSX.Element {
           request is yours, then delete the account within one month.
         </p>
         <a
-          href="mailto:fogestudio.in@gmail.com?subject=Delete%20my%20Pocmon%20account"
+          href="mailto:fogestudio.support@gmail.com?subject=Delete%20my%20Pocmon%20account"
           className="comic-btn comic-cta press self-start px-gutter-xl py-gutter-md text-label-lg min-h-[44px]"
         >
           Email a deletion request
         </a>
         <p className={pClass}>
-          If the button does not open your email app, write to <b>fogestudio.in@gmail.com</b> with the subject
+          If the button does not open your email app, write to <b>fogestudio.support@gmail.com</b> with the subject
           “Delete my Pocmon account”.
         </p>
         <p className={pClass}>
@@ -225,8 +225,9 @@ function PrivacyBody(): JSX.Element {
             details, and cannot move money.
           </li>
           <li>
-            <b>We do not sell your data.</b> The Android app shows ads from Google on one screen. They are
-            not based on you or on what you record, and are suitable for all ages. The website has no ads.
+            <b>We do not sell your data.</b> The Android app shows ads from Google on its main screens,
+            except Profile. They are not based on you or on what you record, and are suitable for all ages. The
+            website has no ads.
           </li>
           <li>
             <b>Money Coach runs in your browser.</b> Your questions are not sent to an AI service or
@@ -954,7 +955,7 @@ function PrivacyBody(): JSX.Element {
         </p>
         <h3 className="font-display text-title-md mt-gutter-sm">14.3 Limits on using children’s data</h3>
         <p className={pClass}>
-          We do not check ages at sign-up, so everyone who uses the Android app gets the ads that Google allows for
+          Everyone who uses the Android app, whatever their age, gets the ads that Google allows for
           children: rated for all ages, and not based on the person, their entries or what they do elsewhere.
           We do not track children across other apps or sites, or build profiles of them for marketing.
         </p>
@@ -1024,11 +1025,11 @@ function PrivacyBody(): JSX.Element {
         <p className={pClass}>
           <b>Privacy questions and requests</b><br />Foge Studio<br />No 7, Kurinji Street,
           Annamalai Nagar, Trichy -
-          620018<br /><a href="mailto:fogestudio.in@gmail.com" className={mailClass}>fogestudio.in@gmail.com</a>
+          620018<br /><a href="mailto:fogestudio.support@gmail.com" className={mailClass}>fogestudio.support@gmail.com</a>
         </p>
         <p className={pClass}>
           <b>Grievance Officer</b><br />G Kokila, owner of
-          Foge Studio<br /><a href="mailto:fogestudio.in@gmail.com" className={mailClass}>fogestudio.in@gmail.com</a>
+          Foge Studio<br /><a href="mailto:fogestudio.support@gmail.com" className={mailClass}>fogestudio.support@gmail.com</a>
         </p>
         <p className={pClass}>
           Please describe your concern, and say whether you use an email account or a Google
@@ -1150,8 +1151,8 @@ function TermsBody({ onNavigate }: { onNavigate: (page: LegalKind) => void }): J
       <Section title="15. Contact">
         <p className={pClass}>
           Foge Studio, at the address in section 1, or{' '}
-          <a href="mailto:fogestudio.in@gmail.com" className={mailClass}>
-            fogestudio.in@gmail.com
+          <a href="mailto:fogestudio.support@gmail.com" className={mailClass}>
+            fogestudio.support@gmail.com
           </a>
           . The Grievance Officer is G Kokila.
         </p>
