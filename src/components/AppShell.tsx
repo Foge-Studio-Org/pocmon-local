@@ -235,7 +235,7 @@ export function AppShell({ user, auth, onWelcomed }: AppShellProps): JSX.Element
   const firstName = firstNameOf(user.name);
   const pageMeta =
     active === 'overview'
-      ? { title: greeting(firstName, user.dob), subtitle: dayNote(stats) }
+      ? { title: greeting(firstName, user.dob), subtitle: dayNote(stats, new Date(), stats.goal.configured || data.targets.length > 0) }
       : PAGE_META[active];
 
   return (

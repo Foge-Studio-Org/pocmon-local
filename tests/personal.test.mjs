@@ -10,7 +10,7 @@ registerHooks({
 const { dayNote, greeting } = await import('../src/utils/greeting.ts');
 const { buildBadges, withoutOpening } = await import('../src/utils/badges.ts');
 const { buildSmartAlerts } = await import('../src/utils/alerts.ts');
-const { computeTargetPlans, isOverdrawn } = await import('../src/utils/stats.ts');
+const { computeBudgetStatus, computeTargetPlans, isOverdrawn } = await import('../src/utils/stats.ts');
 const { showsBanner } = await import('../src/utils/banner.ts');
 const { birthDateProblem, isTooYoung, signUpProblem } = await import('../src/utils/validation.ts');
 
@@ -44,8 +44,8 @@ test('a date of birth must be real and make the person 13 or older', () => {
 
 test('the daily note never promises more than the budget has left', () => {
   const stats = (remaining, state = 'safe') => ({ budget: { state, remaining }, noSpendStreak: 0, transactionCount: 1 });
-  assert.equal(dayNote(stats(4000), at('2026-12-24T09:00')), 'You can spend ₹500 a day for the rest of December.');
-  assert.equal(dayNote(stats(99), at('2026-12-31T09:00')), 'You can spend ₹99 today and stay within your budget.');
+  assert.equal(dayNote(stats(4000), at('2026-12-24T09:00')), 'You can spend ₹500 a day for the rest of December. Your budget has ₹4,000 left.');
+  assert.equal(dayNote(stats(99), at('2026-12-31T09:00')), 'You can spend ₹99 today. Your budget has ₹99 left.');
   assert.equal(dayNote(stats(3), at('2026-12-24T09:00')), 'Your balance and no-spend streak');
   assert.equal(dayNote(stats(-50, 'exceeded'), at('2026-12-24T09:00')), 'Your balance and no-spend streak');
 });
@@ -53,9 +53,19 @@ test('the daily note never promises more than the budget has left', () => {
 test('the daily note never promises more than the balance, once income is on record', () => {
   const note = (totalIn, currentBalance) =>
     dayNote({ budget: { state: 'safe', remaining: 480 }, totalIn, currentBalance, noSpendStreak: 0, transactionCount: 1 }, at('2026-12-25T09:00'));
-  assert.equal(note(100, 70), 'You can spend ₹10 a day for the rest of December.');
+  assert.equal(note(100, 70), 'You can spend ₹10 a day for the rest of December. Your budget has ₹480 left, but your balance is ₹70.');
   assert.equal(note(12.35, -7.65), 'Your balance and no-spend streak');
-  assert.equal(note(0, -20), 'You can spend ₹68 a day for the rest of December.');
+  assert.equal(note(0, -20), 'You can spend ₹68 a day for the rest of December. Your budget has ₹480 left.');
+});
+
+test('the daily note shares out the balance when there is no budget, and says what limits it', () => {
+  const now = at('2027-01-01T09:00');
+  const note = (limit, hasTarget, currentBalance = 10000) =>
+    dayNote({ budget: computeBudgetStatus(limit && { monthlyLimit: limit }, [], now), totalIn: 10000, currentBalance, noSpendStreak: 0, transactionCount: 1 }, now, hasTarget);
+  assert.equal(note(null), 'You can spend ₹322 a day for the rest of January.');
+  assert.equal(note(null, true), 'You can spend ₹322 a day for the rest of January, if you save nothing for your target.');
+  assert.equal(note(500), 'You can spend ₹16 a day for the rest of January. Your budget has ₹500 left.');
+  assert.equal(note(null, false, -50), 'Your balance and no-spend streak');
 });
 
 test('spending more than was received warns, and is not under budget', () => {
